@@ -12,7 +12,7 @@
 | Done | Add protected route wrapper (redirect to /login if no token) | M0 | 🔴 |
 | Backlog | Add auth pages to React Router (login, register, verify-email, forgot-password) | M0 | 🔴 |
 | Backlog | Add onboarding page to router with redirect after first login | M0 | 🟡 |
-| Backlog | Create API client module with base URL and JWT header injection | M0 | 🔴 |
+| Done | Create API client module with base URL and JWT header injection | M0 | 🔴 |
 
 ## Epic 1 — Infrastructure
 
