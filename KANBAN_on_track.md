@@ -9,7 +9,7 @@
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
 | Backlog | Reorganize src/ into pages/, components/, hooks/, api/ folders | M0 | 🟡 |
-| Backlog | Add protected route wrapper (redirect to /login if no token) | M0 | 🔴 |
+| Done | Add protected route wrapper (redirect to /login if no token) | M0 | 🔴 |
 | Backlog | Add auth pages to React Router (login, register, verify-email, forgot-password) | M0 | 🔴 |
 | Backlog | Add onboarding page to router with redirect after first login | M0 | 🟡 |
 | Backlog | Create API client module with base URL and JWT header injection | M0 | 🔴 |
