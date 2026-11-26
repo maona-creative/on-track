@@ -1,22 +1,33 @@
 import './App.css'
-import {Routes, Route} from 'react-router-dom'
+import {Routes, Route, useLocation} from 'react-router-dom'
 import Today from './pages/Today'
 import Plans from './pages/Plans'
 import Progress from './pages/Progress'
 import Login from './pages/Login'
+import Register from './pages/Register'
+import VerifyEmail from './pages/VerifyEmail'
+import ForgotPassword from './pages/ForgotPassword'
 import Navigation from './components/Navigation'
 import ProtectedRoute from './components/ProtectedRoute'
 
+const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password'];
+
 function App() {
+  const { pathname } = useLocation();
+  const isAuthPage = AUTH_PATHS.includes(pathname);
+
   return (
     <>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/" element={<ProtectedRoute><Today /></ProtectedRoute>} />
         <Route path="/plans" element={<ProtectedRoute><Plans /></ProtectedRoute>} />
         <Route path="/progress" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
       </Routes>
-      <Navigation />
+      {!isAuthPage && <Navigation />}
     </>
   );
 }
