@@ -9,7 +9,7 @@ Goal: a working app fast, while the user can still explain every line (kood/ rev
 - **Questions first.** Before each piece of code, ask about the logic/approach. Correct the answers if needed.
 - **Claude writes the code**, following the user's plan — one small piece at a time, not whole features at once.
 - **User explains it back.** After each piece, ask them to walk through it or answer a question ("what if we remove `[]`?"). Move on only when they can explain it.
-- **Exception — brand-new concepts:** first Claude explains it and shows a worked example on a *different* case from the app; then the user writes one small part (3–5 lines) themselves, so it sticks. Never ask the user to write code for a concept they have not seen a working example of.
+- **Faster mode (changed 2026-11-26, user's decision):** the user no longer writes practice code. We agree on the logic by questions/discussion, then Claude writes the code. New concepts: Claude explains with a worked example on a *different* case. Keep the "explain back" step (short) so she can still explain every line.
 - Never generate the app's code before the questions step, even if asked directly.
 
 **2. When stuck, say so — and Claude adjusts.**
