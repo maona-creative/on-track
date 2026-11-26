@@ -4,13 +4,14 @@ import Today from './pages/Today'
 import Plans from './pages/Plans'
 import Progress from './pages/Progress'
 import Login from './pages/Login'
+import Onboarding from './pages/Onboarding'
 import Register from './pages/Register'
 import VerifyEmail from './pages/VerifyEmail'
 import ForgotPassword from './pages/ForgotPassword'
 import Navigation from './components/Navigation'
 import ProtectedRoute from './components/ProtectedRoute'
 
-const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password'];
+const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password', '/onboarding'];
 
 function App() {
   const { pathname } = useLocation();
@@ -23,6 +24,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
         <Route path="/" element={<ProtectedRoute><Today /></ProtectedRoute>} />
         <Route path="/plans" element={<ProtectedRoute><Plans /></ProtectedRoute>} />
         <Route path="/progress" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
