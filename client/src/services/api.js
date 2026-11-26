@@ -1,6 +1,32 @@
+const BASE_URL = '/api';
 
-export async function getPlans() {
-  const response = await fetch('/api/plans');
-  const data = await response.json();
-  return data;
+// The only place that talks to fetch: adds the base URL and the JWT header.
+async function request(path, options = {}) {
+  const token = localStorage.getItem('token');
+
+  const response = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    },
+  });
+
+  // Token missing, expired or fake: forget it and go to login.
+  if (response.status === 401) {
+    localStorage.removeItem('token');
+    window.location.href = '/login';
+    throw new Error('Unauthorized');
+  }
+
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export function getPlans() {
+  return request('/plans');
 }
