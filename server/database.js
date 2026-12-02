@@ -1,30 +1,26 @@
-import Database from 'better-sqlite3'
-import { fileURLToPath } from 'url'
-import path from 'path'
+import pg from 'pg'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const db = new Database(path.join(__dirname, 'on-track.db'))
+// One pool for the whole server. DATABASE_URL comes from server/.env
+// (loaded by `node --env-file=.env`), so no password lives in the code.
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
 
-db.pragma('journal_mode = WAL')
-
-db.exec(`
+await pool.query(`
   CREATE TABLE IF NOT EXISTS plans (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     label TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS plan_exercises (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    plan_id INTEGER NOT NULL,
+    id SERIAL PRIMARY KEY,
+    plan_id INTEGER NOT NULL REFERENCES plans(id),
     exercise_name TEXT NOT NULL,
     muscle_group TEXT NOT NULL,
-    order_index INTEGER NOT NULL,
-    FOREIGN KEY (plan_id) REFERENCES plans(id)
+    order_index INTEGER NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS sessions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     date TEXT NOT NULL,
     plan_id INTEGER,
     started_at TEXT,
@@ -34,8 +30,8 @@ db.exec(`
   );
 
   CREATE TABLE IF NOT EXISTS sets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id INTEGER NOT NULL,
+    id SERIAL PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id),
     exercise_name TEXT NOT NULL,
     muscle_group TEXT NOT NULL,
     is_rehab INTEGER DEFAULT 0,
@@ -45,22 +41,25 @@ db.exec(`
     duration_seconds INTEGER,
     rest_seconds INTEGER,
     notes TEXT,
-    logged_at TEXT NOT NULL,
-    FOREIGN KEY (session_id) REFERENCES sessions(id)
+    logged_at TEXT NOT NULL
   );
 `)
 
 // ── Seed ──────────────────────────────────────────────────────────────────────
 // Runs on every start, but inserts only when the plans table is empty.
 
-const { count } = db.prepare('SELECT COUNT(*) AS count FROM plans').get()
+const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM plans')
 
-if (count === 0) {
-  const seed = db.transaction(() => {
-    const plan = db.prepare('INSERT INTO plans (name, label) VALUES (?, ?)').run('Plan A', 'Fullbody')
-    const insertExercise = db.prepare(
-      'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES (?, ?, ?, ?)'
+if (rows[0].count === 0) {
+  // A transaction needs ONE connection for all its queries, so we borrow a client from the pool.
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const plan = await client.query(
+      'INSERT INTO plans (name, label) VALUES ($1, $2) RETURNING id',
+      ['Plan A', 'Fullbody']
     )
+    const planId = plan.rows[0].id
     const exercises = [
       ['Lateral raise', 'shoulders'],
       ['Overhead triceps extension', 'triceps'],
@@ -70,9 +69,19 @@ if (count === 0) {
       ['Bulgarian split squat', 'quads'],
       ['Dead bug', 'core'],
     ]
-    exercises.forEach(([name, muscle], i) => insertExercise.run(plan.lastInsertRowid, name, muscle, i))
-  })
-  seed()
+    for (const [i, [name, muscle]] of exercises.entries()) {
+      await client.query(
+        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES ($1, $2, $3, $4)',
+        [planId, name, muscle, i]
+      )
+    }
+    await client.query('COMMIT')
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
 }
 
-export default db
+export default pool

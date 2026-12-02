@@ -1,0 +1,10 @@
+services:
+  db:
+    image: postgres:17
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ontrack
+      POSTGRES_PASSWORD: ontrack
+      POSTGRES_DB: ontrack
+    # No volume on purpose: `docker compose down` wipes the data (dev only).

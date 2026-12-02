@@ -4,15 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node --watch index.js",
-    "start": "node index.js"
+    "dev": "node --watch --env-file=.env index.js",
+    "start": "node --env-file=.env index.js"
   },
   "dependencies": {
-    "better-sqlite3": "^12.9.0",
     "cors": "^2.8.6",
-    "express": "^5.2.1"
-  },
-  "allowScripts": {
-    "better-sqlite3@12.11.1": true
+    "express": "^5.2.1",
+    "pg": "^8.23.1"
   }
 }
