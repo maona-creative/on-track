@@ -19,16 +19,16 @@
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
 | Done | Install pg, remove better-sqlite3 | M1 | 🔴 |
-| Backlog | Create database.js with pg Pool and DATABASE_URL from .env | M1 | 🔴 |
-| Backlog | Write schema.sql for PostgreSQL (migrate all existing tables) | M1 | 🔴 |
-| Backlog | Update all route handlers in index.js to async/await with pg | M1 | 🔴 |
-| Backlog | Add postgres service to docker-compose.yml with named volume | M1 | 🟡 |
+| Done | Create database.js with pg Pool and DATABASE_URL from .env | M1 | 🔴 |
+| Done | Write schema.sql for PostgreSQL (migrate all existing tables) | M1 | 🔴 |
+| Done | Update all route handlers in index.js to async/await with pg | M1 | 🔴 |
+| Done | Add postgres service to docker-compose.yml (no volume in dev: data wiped on down) | M1 | 🟡 |
 
 ## Epic 2 — Auth
 
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
-| Backlog | Create users and refresh_tokens tables in schema.sql | M2 | 🔴 |
+| Done | Create users and refresh_tokens tables in schema.sql | M2 | 🔴 |
 | Backlog | POST /api/auth/register — hash password with bcrypt, create user | M2 | 🔴 |
 | Backlog | Configure nodemailer with HostGator SMTP credentials | M2 | 🔴 |
 | Backlog | Email verification token — send on register, verify on click | M2 | 🔴 |
