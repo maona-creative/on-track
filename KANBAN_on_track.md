@@ -18,7 +18,7 @@
 
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
-| Backlog | Install pg, remove better-sqlite3 | M1 | 🔴 |
+| Done | Install pg, remove better-sqlite3 | M1 | 🔴 |
 | Backlog | Create database.js with pg Pool and DATABASE_URL from .env | M1 | 🔴 |
 | Backlog | Write schema.sql for PostgreSQL (migrate all existing tables) | M1 | 🔴 |
 | Backlog | Update all route handlers in index.js to async/await with pg | M1 | 🔴 |

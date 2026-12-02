@@ -1,49 +1,13 @@
 import pg from 'pg'
+import { readFile } from 'node:fs/promises'
 
 // One pool for the whole server. DATABASE_URL comes from server/.env
 // (loaded by `node --env-file=.env`), so no password lives in the code.
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
 
-await pool.query(`
-  CREATE TABLE IF NOT EXISTS plans (
-    id SERIAL PRIMARY KEY,
-    name TEXT NOT NULL,
-    label TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS plan_exercises (
-    id SERIAL PRIMARY KEY,
-    plan_id INTEGER NOT NULL REFERENCES plans(id),
-    exercise_name TEXT NOT NULL,
-    muscle_group TEXT NOT NULL,
-    order_index INTEGER NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS sessions (
-    id SERIAL PRIMARY KEY,
-    date TEXT NOT NULL,
-    plan_id INTEGER,
-    started_at TEXT,
-    finished_at TEXT,
-    feeling TEXT,
-    notes TEXT
-  );
-
-  CREATE TABLE IF NOT EXISTS sets (
-    id SERIAL PRIMARY KEY,
-    session_id INTEGER NOT NULL REFERENCES sessions(id),
-    exercise_name TEXT NOT NULL,
-    muscle_group TEXT NOT NULL,
-    is_rehab INTEGER DEFAULT 0,
-    weight REAL,
-    weight_label TEXT,
-    reps TEXT NOT NULL,
-    duration_seconds INTEGER,
-    rest_seconds INTEGER,
-    notes TEXT,
-    logged_at TEXT NOT NULL
-  );
-`)
+// The tables are defined in schema.sql (single source of truth).
+const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8')
+await pool.query(schema)
 
 // ── Seed ──────────────────────────────────────────────────────────────────────
 // Runs on every start, but inserts only when the plans table is empty.

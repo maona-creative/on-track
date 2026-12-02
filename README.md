@@ -1,7 +1,7 @@
 # On Track
 
   A full-stack workout tracking web app built with React, Vite,                 
-  Tailwind CSS, shadcn/ui, Express and SQLite.
+  Tailwind CSS, shadcn/ui, Express and PostgreSQL.
                                                                                 
   ## Features     
   - Create workout plans (A, B, C) with exercise checklists
@@ -18,7 +18,7 @@
   ## Tech Stack   
   - **Frontend:** React, Vite, Tailwind CSS, shadcn/ui, Recharts                
   - **Backend:** Node.js, Express
-  - **Database:** SQLite (better-sqlite3)                                       
+  - **Database:** PostgreSQL (pg)                                            
   
   ## Getting Started                                                            
   # Start backend (http://localhost:3001)

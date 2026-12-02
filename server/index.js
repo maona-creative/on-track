@@ -45,128 +45,161 @@ app.post('/api/plans', async (req, res) => {
   }
 })
 
-app.put('/api/plans/:id', (req, res) => {
+app.put('/api/plans/:id', async (req, res) => {
   const { name, label, exercises } = req.body
-  db.prepare('UPDATE plans SET name = ?, label = ? WHERE id = ?').run(name, label, req.params.id)
-  db.prepare('DELETE FROM plan_exercises WHERE plan_id = ?').run(req.params.id)
-  const insertExercise = db.prepare(
-    'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES (?, ?, ?, ?)'
-  )
-  exercises.forEach((e, i) => insertExercise.run(req.params.id, e.exercise_name, e.muscle_group, i))
-  res.json({ ok: true })
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query('UPDATE plans SET name = $1, label = $2 WHERE id = $3', [name, label, req.params.id])
+    await client.query('DELETE FROM plan_exercises WHERE plan_id = $1', [req.params.id])
+    for (const [i, e] of exercises.entries()) {
+      await client.query(
+        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES ($1, $2, $3, $4)',
+        [req.params.id, e.exercise_name, e.muscle_group, i]
+      )
+    }
+    await client.query('COMMIT')
+    res.json({ ok: true })
+  } catch (err) {
+    await client.query('ROLLBACK')
+    console.error(err)
+    res.status(500).json({ error: 'Could not update plan' })
+  } finally {
+    client.release()
+  }
 })
 
-app.delete('/api/plans/:id', (req, res) => {
-  db.prepare('DELETE FROM plan_exercises WHERE plan_id = ?').run(req.params.id)
-  db.prepare('DELETE FROM plans WHERE id = ?').run(req.params.id)
-  res.json({ ok: true })
+app.delete('/api/plans/:id', async (req, res) => {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    // children first: plan_exercises.plan_id references plans(id)
+    await client.query('DELETE FROM plan_exercises WHERE plan_id = $1', [req.params.id])
+    await client.query('DELETE FROM plans WHERE id = $1', [req.params.id])
+    await client.query('COMMIT')
+    res.json({ ok: true })
+  } catch (err) {
+    await client.query('ROLLBACK')
+    console.error(err)
+    res.status(500).json({ error: 'Could not delete plan' })
+  } finally {
+    client.release()
+  }
 })
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
 
-app.get('/api/sessions', (req, res) => {
+app.get('/api/sessions', async (req, res) => {
   const { from, to } = req.query
   let query = 'SELECT * FROM sessions'
   const params = []
   if (from && to) {
-    query += ' WHERE date BETWEEN ? AND ?'
+    query += ' WHERE date BETWEEN $1 AND $2'
     params.push(from, to)
   }
   query += ' ORDER BY date DESC'
-  res.json(db.prepare(query).all(...params))
+  const result = await pool.query(query, params)
+  res.json(result.rows)
 })
 
-app.post('/api/sessions', (req, res) => {
+app.post('/api/sessions', async (req, res) => {
   const { date, plan_id, started_at } = req.body
-  const result = db.prepare(
-    'INSERT INTO sessions (date, plan_id, started_at) VALUES (?, ?, ?)'
-  ).run(date, plan_id || null, started_at)
-  res.json({ id: result.lastInsertRowid })
+  const result = await pool.query(
+    'INSERT INTO sessions (date, plan_id, started_at) VALUES ($1, $2, $3) RETURNING id',
+    [date, plan_id || null, started_at]
+  )
+  res.json({ id: result.rows[0].id })
 })
 
-app.put('/api/sessions/:id', (req, res) => {
+app.put('/api/sessions/:id', async (req, res) => {
   const { finished_at, feeling, notes } = req.body
-  db.prepare(
-    'UPDATE sessions SET finished_at = ?, feeling = ?, notes = ? WHERE id = ?'
-  ).run(finished_at, feeling, notes, req.params.id)
+  await pool.query(
+    'UPDATE sessions SET finished_at = $1, feeling = $2, notes = $3 WHERE id = $4',
+    [finished_at, feeling, notes, req.params.id]
+  )
   res.json({ ok: true })
 })
 
 // ── Sets ──────────────────────────────────────────────────────────────────────
 
-app.get('/api/sessions/:id/sets', (req, res) => {
-  res.json(db.prepare('SELECT * FROM sets WHERE session_id = ? ORDER BY logged_at').all(req.params.id))
+app.get('/api/sessions/:id/sets', async (req, res) => {
+  const result = await pool.query('SELECT * FROM sets WHERE session_id = $1 ORDER BY logged_at', [req.params.id])
+  res.json(result.rows)
 })
 
-app.post('/api/sessions/:id/sets', (req, res) => {
+app.post('/api/sessions/:id/sets', async (req, res) => {
   const { exercise_name, muscle_group, is_rehab, weight, weight_label, reps, duration_seconds, rest_seconds, notes } = req.body
-  const result = db.prepare(`
+  const result = await pool.query(`
     INSERT INTO sets (session_id, exercise_name, muscle_group, is_rehab, weight, weight_label, reps, duration_seconds, rest_seconds, notes, logged_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(req.params.id, exercise_name, muscle_group, is_rehab ? 1 : 0, weight, weight_label, reps, duration_seconds, rest_seconds, notes, new Date().toISOString())
-  res.json({ id: result.lastInsertRowid })
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    RETURNING id
+  `, [req.params.id, exercise_name, muscle_group, is_rehab ? 1 : 0, weight, weight_label, reps, duration_seconds, rest_seconds, notes, new Date().toISOString()])
+  res.json({ id: result.rows[0].id })
 })
 
-app.delete('/api/sets/:id', (req, res) => {
-  db.prepare('DELETE FROM sets WHERE id = ?').run(req.params.id)
+app.delete('/api/sets/:id', async (req, res) => {
+  await pool.query('DELETE FROM sets WHERE id = $1', [req.params.id])
   res.json({ ok: true })
 })
 
 // ── Progress & volume ─────────────────────────────────────────────────────────
 
-app.get('/api/volume', (req, res) => {
+app.get('/api/volume', async (req, res) => {
   const { from, to } = req.query
-  const rows = db.prepare(`
-    SELECT muscle_group, COUNT(*) as sets
+  // COUNT(*) is a bigint in Postgres and pg returns it as a string, so cast to int
+  const result = await pool.query(`
+    SELECT muscle_group, COUNT(*)::int AS sets
     FROM sets
     JOIN sessions ON sets.session_id = sessions.id
-    WHERE sets.is_rehab = 0 AND sessions.date BETWEEN ? AND ?
+    WHERE sets.is_rehab = 0 AND sessions.date BETWEEN $1 AND $2
     GROUP BY muscle_group
-  `).all(from, to)
-  res.json(rows)
+  `, [from, to])
+  res.json(result.rows)
 })
 
-app.get('/api/progress/:exercise', (req, res) => {
-  const rows = db.prepare(`
+app.get('/api/progress/:exercise', async (req, res) => {
+  const result = await pool.query(`
     SELECT sets.*, sessions.date
     FROM sets
     JOIN sessions ON sets.session_id = sessions.id
-    WHERE sets.exercise_name = ?
+    WHERE sets.exercise_name = $1
     ORDER BY sessions.date ASC
-  `).all(req.params.exercise)
-  res.json(rows)
+  `, [req.params.exercise])
+  res.json(result.rows)
 })
 
-app.get('/api/last-performance/:exercise', (req, res) => {
-  const session = db.prepare(`
+app.get('/api/last-performance/:exercise', async (req, res) => {
+  const sessionResult = await pool.query(`
     SELECT sessions.id, sessions.date
     FROM sets
     JOIN sessions ON sets.session_id = sessions.id
-    WHERE sets.exercise_name = ?
+    WHERE sets.exercise_name = $1
     ORDER BY sessions.date DESC, sets.logged_at DESC
     LIMIT 1
-  `).get(req.params.exercise)
+  `, [req.params.exercise])
 
+  const session = sessionResult.rows[0]
   if (!session) return res.json([])
 
-  const sets = db.prepare(`
+  const setsResult = await pool.query(`
     SELECT * FROM sets
-    WHERE session_id = ? AND exercise_name = ?
+    WHERE session_id = $1 AND exercise_name = $2
     ORDER BY logged_at
-  `).all(session.id, req.params.exercise)
+  `, [session.id, req.params.exercise])
 
-  res.json({ date: session.date, sets })
+  res.json({ date: session.date, sets: setsResult.rows })
 })
 
 // ── Export CSV ────────────────────────────────────────────────────────────────
 
-app.get('/api/export/sets', (req, res) => {
-  const rows = db.prepare(`
+app.get('/api/export/sets', async (req, res) => {
+  const result = await pool.query(`
     SELECT sessions.date, sets.*
     FROM sets
     JOIN sessions ON sets.session_id = sessions.id
     ORDER BY sessions.date, sets.logged_at
-  `).all()
+  `)
+  const rows = result.rows
 
   const headers = ['date', 'exercise_name', 'muscle_group', 'is_rehab', 'weight', 'weight_label', 'reps', 'duration_seconds', 'rest_seconds', 'notes']
   const csv = [
