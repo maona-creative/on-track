@@ -1,6 +1,6 @@
 import express from 'express'
 import cors from 'cors'
-import db from './database.js'
+import pool from './database.js'
 
 const app = express()
 app.use(cors())
@@ -8,24 +8,41 @@ app.use(express.json())
 
 // ── Plans ─────────────────────────────────────────────────────────────────────
 
-app.get('/api/plans', (req, res) => {
-  const plans = db.prepare('SELECT * FROM plans ORDER BY id').all()
-  const exercises = db.prepare('SELECT * FROM plan_exercises ORDER BY order_index').all()
-  const result = plans.map(plan => ({
+app.get('/api/plans', async (req, res) => {
+  const plans = await pool.query('SELECT * FROM plans ORDER BY id')
+  const exercises = await pool.query('SELECT * FROM plan_exercises ORDER BY order_index')
+  const result = plans.rows.map(plan => ({
     ...plan,
-    exercises: exercises.filter(e => e.plan_id === plan.id)
+    exercises: exercises.rows.filter(e => e.plan_id === plan.id)
   }))
   res.json(result)
 })
 
-app.post('/api/plans', (req, res) => {
+app.post('/api/plans', async (req, res) => {
   const { name, label, exercises } = req.body
-  const plan = db.prepare('INSERT INTO plans (name, label) VALUES (?, ?)').run(name, label)
-  const insertExercise = db.prepare(
-    'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES (?, ?, ?, ?)'
-  )
-  exercises.forEach((e, i) => insertExercise.run(plan.lastInsertRowid, e.exercise_name, e.muscle_group, i))
-  res.json({ id: plan.lastInsertRowid })
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const plan = await client.query(
+      'INSERT INTO plans (name, label) VALUES ($1, $2) RETURNING id',
+      [name, label]
+    )
+    const planId = plan.rows[0].id
+    for (const [i, e] of exercises.entries()) {
+      await client.query(
+        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES ($1, $2, $3, $4)',
+        [planId, e.exercise_name, e.muscle_group, i]
+      )
+    }
+    await client.query('COMMIT')
+    res.json({ id: planId })
+  } catch (err) {
+    await client.query('ROLLBACK')
+    console.error(err)
+    res.status(500).json({ error: 'Could not save plan' })
+  } finally {
+    client.release()
+  }
 })
 
 app.put('/api/plans/:id', (req, res) => {
