@@ -57,6 +57,10 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Added after the table first existed, so it needs ALTER (CREATE ... IF NOT EXISTS
+-- skips a table that is already there). FALSE = user still has to do onboarding.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- Emails are unique regardless of upper/lower case (Anna@x.com = anna@x.com)
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_idx ON users (lower(email));
 

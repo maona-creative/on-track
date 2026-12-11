@@ -1,10 +1,45 @@
 import express from 'express'
 import cors from 'cors'
+import bcrypt from 'bcrypt'
 import pool from './database.js'
 
 const app = express()
 app.use(cors())
 app.use(express.json())
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD_LENGTH = 8
+
+app.post('/api/auth/register', async (req, res) => {
+  const { email, password } = req.body
+
+  if (typeof email !== 'string' || !EMAIL_RE.test(email)) {
+    return res.status(400).json({ error: 'Enter a valid email' })
+  }
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` })
+  }
+
+  try {
+    // 10 = cost: how many times bcrypt repeats its work (slow on purpose, against brute force)
+    const passwordHash = await bcrypt.hash(password, 10)
+    await pool.query(
+      'INSERT INTO users (email, password_hash) VALUES ($1, $2)',
+      [email, passwordHash]
+    )
+    // email_verified and onboarding_completed start as FALSE (column defaults)
+    res.status(201).json({ message: 'Registered. Check your email to verify your account.' })
+  } catch (err) {
+    // 23505 = unique violation: the users_email_lower_idx index caught a duplicate
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Email already registered' })
+    }
+    console.error(err)
+    res.status(500).json({ error: 'Could not register' })
+  }
+})
 
 // ── Plans ─────────────────────────────────────────────────────────────────────
 

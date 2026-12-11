@@ -7,4 +7,10 @@ services:
       POSTGRES_USER: ontrack
       POSTGRES_PASSWORD: ontrack
       POSTGRES_DB: ontrack
-    # No volume on purpose: `docker compose down` wipes the data (dev only).
+    volumes:
+      # Data lives in the named volume, so it survives `docker compose down`.
+      # Only `docker compose down -v` deletes it.
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

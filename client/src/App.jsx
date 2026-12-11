@@ -20,14 +20,15 @@ function App() {
   return (
     <>
       <Routes>
+        {/* Auth is paused (2026-12-11): main pages are open. Wrap them in ProtectedRoute again later. */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
-        <Route path="/" element={<ProtectedRoute><Today /></ProtectedRoute>} />
-        <Route path="/plans" element={<ProtectedRoute><Plans /></ProtectedRoute>} />
-        <Route path="/progress" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
+        <Route path="/" element={<Today />} />
+        <Route path="/plans" element={<Plans />} />
+        <Route path="/progress" element={<Progress />} />
       </Routes>
       {!isAuthPage && <Navigation />}
     </>

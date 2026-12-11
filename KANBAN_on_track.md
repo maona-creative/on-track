@@ -10,8 +10,8 @@
 |--------|------|-----------|----------|
 | Backlog | Reorganize src/ into pages/, components/, hooks/, api/ folders | M0 | 🟡 |
 | Done | Add protected route wrapper (redirect to /login if no token) | M0 | 🔴 |
-| Backlog | Add auth pages to React Router (login, register, verify-email, forgot-password) | M0 | 🔴 |
-| Backlog | Add onboarding page to router with redirect after first login | M0 | 🟡 |
+| Done | Add auth pages to React Router (login, register, verify-email, forgot-password) | M0 | 🔴 |
+| In Progress | Add onboarding page to router with redirect after first login (route done; `users.onboarding_completed` column added; redirect needs auth + `GET /api/me`) | M0 | 🟡 |
 | Done | Create API client module with base URL and JWT header injection | M0 | 🔴 |
 
 ## Epic 1 — Infrastructure
@@ -26,10 +26,12 @@
 
 ## Epic 2 — Auth
 
+> ⏸️ Paused 2026-12-11: auth is postponed, saving workout data comes first.
+
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
 | Done | Create users and refresh_tokens tables in schema.sql | M2 | 🔴 |
-| Backlog | POST /api/auth/register — hash password with bcrypt, create user | M2 | 🔴 |
+| In Progress | POST /api/auth/register — hash password with bcrypt, create user | M2 | 🔴 |
 | Backlog | Configure nodemailer with HostGator SMTP credentials | M2 | 🔴 |
 | Backlog | Email verification token — send on register, verify on click | M2 | 🔴 |
 | Backlog | POST /api/auth/login — validate credentials, return JWT + refresh token | M2 | 🔴 |

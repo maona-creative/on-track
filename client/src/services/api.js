@@ -30,3 +30,11 @@ async function request(path, options = {}) {
 export function getPlans() {
   return request('/plans');
 }
+
+export function createSession(session) {
+  return request('/sessions', { method: 'POST', body: JSON.stringify(session) });
+}
+
+export function logSet(sessionId, set) {
+  return request(`/sessions/${sessionId}/sets`, { method: 'POST', body: JSON.stringify(set) });
+}
