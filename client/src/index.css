@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/big-shoulders/700.css";
+@import "@fontsource/big-shoulders/900.css";
 
 @theme {
    --color-background: #0d1120;                                                      
@@ -12,24 +16,35 @@
     --color-accent-orange: #FF7F4F;                                                   
     --color-timer: #63B3ED;               
     --color-success: #68D391;   
+    --font-display: 'Big Shoulders', sans-serif;
+    --font-body: 'Barlow', sans-serif;
  
 }
 
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
 body {
   background: var(--color-background);
   color: var(--color-text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
   min-height: 100svh;
   -webkit-font-smoothing: antialiased;
 }
 
 #root {
   min-height: 100svh;
+}
+
+/* Soft gold light from the top of the screen */
+body {
+  background-image: radial-gradient(120% 55% at 50% 0%, rgba(255, 201, 27, 0.10), transparent 70%);
+  background-attachment: fixed;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.25s ease-out both; }
 }

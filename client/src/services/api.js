@@ -31,6 +31,14 @@ export function getPlans() {
   return request('/plans');
 }
 
+export function getSessions(from, to) {
+  return request(`/sessions?from=${from}&to=${to}`);
+}
+
+export function getSets(sessionId) {
+  return request(`/sessions/${sessionId}/sets`);
+}
+
 export function createSession(session) {
   return request('/sessions', { method: 'POST', body: JSON.stringify(session) });
 }

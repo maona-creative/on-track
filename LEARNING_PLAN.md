@@ -14,6 +14,7 @@ Order follows the Kanban: each session comes right before the work that needs it
 | 6 | **Forms in React**: controlled inputs, submit handler, sending data with the API client, showing errors | Epic 2: Login/Register UI, Epic 3: onboarding steps | [ ] |
 | 7 | **Email verification flow**: one-time tokens, expiry, SMTP / nodemailer basics | Epic 2: email verification | [ ] |
 | 8 | **SQL relations**: join tables, `JOIN`, foreign keys, indexes (extra practice, user is less confident here) | Epic 4: `exercise_muscles`, Epic 5: plans | [ ] |
+| 10 | **Loading saved data after a refresh**: state vs DB, fetch on mount, dependent requests, matching rows to exercises | Today screen: resume today's workout | [x] 2026-12-11 |
 | 9 | **Charts in React**: data shape in, chart out; how to prepare time-series from SQL | Epic 7: tracking charts | [ ] |
 
 ## Notes

@@ -74,10 +74,17 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - Saving sets written: `createSession` + `logSet` in `client/src/services/api.js`, used in `Today.jsx`. The session row is created on the first logged set, not on plan click.
 - Lint and build pass; **not yet tested in the browser** (she tests in Firefox herself). Nothing committed.
 
+### Done later on 2026-12-11
+- Saving sets tested in the browser and on her phone: rows are in the DB.
+- Today screen redesigned (frontend-design): one exercise per screen, no scrolling on mobile, tap the name to jump to any exercise. Fonts via `@fontsource` (Barlow, Big Shoulders).
+- Phone access: `ngrok http 5173 --traffic-policy-file ~/.config/ngrok/ontrack-policy.yml` (password is in that file, outside the repo).
+- Nothing committed yet.
+
 ### Start here next session
-1. Ask whether a logged set showed up in the database.
-2. Next feature: show saved sets again after a page refresh (now they stay in the DB but disappear from the screen, and the next set starts a new session). Start with a short learning session on that topic.
+1. Learning session on loading data after a refresh: done 2026-12-11.
+2. Done 2026-12-11, tested on phone and browser: a refresh resumes today's newest session with its sets. Known gap: a session whose plan was deleted is not resumed.
 3. Later: pick today's exercises + sets left this week (Sunday–Saturday), then plan builder with volume check.
+4. One explain-back still open: from tapping "Done set" to the row in the DB.
 
 ### Earlier (2026-04-24)
 - Routing works: `/`, `/plans`, `/progress` with React Router
@@ -96,6 +103,7 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 3. Build workout screen (checklist, set logger, timers)
 
 ### Concepts covered
+- Loading data after a refresh: state is wiped, DB stays, so fetch on mount and put it back into state; losing `sessionId` creates a duplicate session; the second request needs the session id from the first; DB sets have `exercise_name`, not `exercise_id`
 - SQL with `pg`: `INSERT ... RETURNING id`, `$1` placeholders (SQL injection), `await` + `result.rows[0]`; one session per workout, sets linked by `session_id`; weekly count with `JOIN` + `WHERE BETWEEN` + `GROUP BY`
 - JSX, components, props, conditional rendering
 - `useState` — stores values that cause re-renders when updated
