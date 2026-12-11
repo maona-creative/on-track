@@ -87,10 +87,10 @@
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
 | Done | POST /api/sessions — start session linked to plan | M6 | 🔴 |
-| Backlog | GET /api/exercises/:name/last-performance — previous sets for this user | M6 | 🔴 |
+| Done | GET /api/exercises/:name/last-performance — previous sets for this user | M6 | 🔴 |
 | Done | Session screen UI — exercise list with set input (weight + reps) | M6 | 🔴 |
 | Backlog | Rest timer component — auto-start after set, configurable duration, pause/resume | M6 | 🔴 |
-| Backlog | Progressive overload indicator — show previous performance per exercise | M6 | 🔴 |
+| Done | Progressive overload indicator — show previous performance per exercise | M6 | 🔴 |
 | Backlog | Session finish screen with summary (total volume, sets per muscle group) | M6 | 🟡 |
 
 ## Epic 7 — Tracking

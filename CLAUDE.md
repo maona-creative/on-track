@@ -81,10 +81,11 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - Nothing committed yet.
 
 ### Start here next session
-1. Learning session on loading data after a refresh: done 2026-12-11.
-2. Done 2026-12-11, tested on phone and browser: a refresh resumes today's newest session with its sets. Known gap: a session whose plan was deleted is not resumed.
-3. Later: pick today's exercises + sets left this week (Sunday–Saturday), then plan builder with volume check.
-4. One explain-back still open: from tapping "Done set" to the row in the DB.
+Done on 2026-12-11: resume today's workout after a refresh; "Last time" sets on each exercise. She tested both and committed the code.
+1. Short learning session: counting sets with `GROUP BY` (weekly, Sunday-Saturday).
+2. Then build: pick today's exercises + sets left this week.
+3. Later: plan builder with volume check.
+- One explain-back still open: from tapping "Done set" to the row in the DB.
 
 ### Earlier (2026-04-24)
 - Routing works: `/`, `/plans`, `/progress` with React Router
@@ -103,6 +104,7 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 3. Build workout screen (checklist, set logger, timers)
 
 ### Concepts covered
+- SQL "last time" query: `JOIN` for the date, `WHERE` exercise and `date < today`, `ORDER BY date DESC` (newest first; she mixed up the direction once), `LIMIT 1`
 - Loading data after a refresh: state is wiped, DB stays, so fetch on mount and put it back into state; losing `sessionId` creates a duplicate session; the second request needs the session id from the first; DB sets have `exercise_name`, not `exercise_id`
 - SQL with `pg`: `INSERT ... RETURNING id`, `$1` placeholders (SQL injection), `await` + `result.rows[0]`; one session per workout, sets linked by `session_id`; weekly count with `JOIN` + `WHERE BETWEEN` + `GROUP BY`
 - JSX, components, props, conditional rendering
