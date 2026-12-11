@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
-import { getPlans, getSessions, getSets, createSession, logSet } from '../services/api';
+import { getPlans, getSessions, getSets, getLastPerformance, createSession, logSet } from '../services/api';
 
 function SetLogger({ onDone, disabled }) {
   const [weight, setWeight] = useState('');
@@ -56,6 +56,31 @@ async function loadToday() {
   if (!plan) return { plans };
   const sets = await getSets(session.id);
   return { plans, plan, session, sets };
+}
+
+// What was done on this exercise the last time before today.
+function LastTime({ exerciseName }) {
+  const [last, setLast] = useState(undefined); // undefined = loading, null = never done
+
+  useEffect(() => {
+    getLastPerformance(exerciseName, today())
+      .then(setLast)
+      .catch(() => {}); // only a hint: logging sets works without it
+  }, [exerciseName]);
+
+  if (last === undefined) return null;
+  if (last === null) return <p className="mt-1 text-text-muted">First time: no earlier sets.</p>;
+
+  const date = new Date(`${last.date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+  return (
+    <p className="mt-1 text-text-muted">
+      Last ({date}):{' '}
+      <span className="font-semibold tabular-nums text-accent-gold">
+        {last.sets.map(set => `${set.weight ?? 0} kg × ${set.reps}`).join(' · ')}
+      </span>
+    </p>
+  );
 }
 
 function Today() {
@@ -182,6 +207,7 @@ function Today() {
              <ChevronDown className="shrink-0 text-accent-gold" size={28} />
            </button>
          </h2>
+         <LastTime key={exercise.exercise_name} exerciseName={exercise.exercise_name} />
 
          <ol className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto">
            {exerciseSets.length === 0 && <li className="text-text-muted">No sets yet.</li>}

@@ -203,18 +203,22 @@ app.get('/api/progress/:exercise', async (req, res) => {
   res.json(result.rows)
 })
 
+// ?before=YYYY-MM-DD skips that day and later, so today's sets don't count as "last time"
 app.get('/api/last-performance/:exercise', async (req, res) => {
+  const { before } = req.query
+  if (!before) return res.status(400).json({ error: 'before is required' })
+
   const sessionResult = await pool.query(`
     SELECT sessions.id, sessions.date
     FROM sets
     JOIN sessions ON sets.session_id = sessions.id
-    WHERE sets.exercise_name = $1
+    WHERE sets.exercise_name = $1 AND sessions.date < $2
     ORDER BY sessions.date DESC, sets.logged_at DESC
     LIMIT 1
-  `, [req.params.exercise])
+  `, [req.params.exercise, before])
 
   const session = sessionResult.rows[0]
-  if (!session) return res.json([])
+  if (!session) return res.json(null)
 
   const setsResult = await pool.query(`
     SELECT * FROM sets

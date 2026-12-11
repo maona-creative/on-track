@@ -39,6 +39,10 @@ export function getSets(sessionId) {
   return request(`/sessions/${sessionId}/sets`);
 }
 
+export function getLastPerformance(exerciseName, before) {
+  return request(`/last-performance/${encodeURIComponent(exerciseName)}?before=${before}`);
+}
+
 export function createSession(session) {
   return request('/sessions', { method: 'POST', body: JSON.stringify(session) });
 }

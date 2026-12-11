@@ -22,7 +22,7 @@
 | Done | Create database.js with pg Pool and DATABASE_URL from .env | M1 | 🔴 |
 | Done | Write schema.sql for PostgreSQL (migrate all existing tables) | M1 | 🔴 |
 | Done | Update all route handlers in index.js to async/await with pg | M1 | 🔴 |
-| Done | Add postgres service to docker-compose.yml (no volume in dev: data wiped on down) | M1 | 🟡 |
+| Done | Add postgres service to docker-compose.yml (named volume `pgdata`: data survives down) | M1 | 🟡 |
 
 ## Epic 2 — Auth
 
@@ -86,9 +86,9 @@
 
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
-| Backlog | POST /api/sessions — start session linked to plan | M6 | 🔴 |
+| Done | POST /api/sessions — start session linked to plan | M6 | 🔴 |
 | Backlog | GET /api/exercises/:name/last-performance — previous sets for this user | M6 | 🔴 |
-| Backlog | Session screen UI — exercise list with set input (weight + reps) | M6 | 🔴 |
+| Done | Session screen UI — exercise list with set input (weight + reps) | M6 | 🔴 |
 | Backlog | Rest timer component — auto-start after set, configurable duration, pause/resume | M6 | 🔴 |
 | Backlog | Progressive overload indicator — show previous performance per exercise | M6 | 🔴 |
 | Backlog | Session finish screen with summary (total volume, sets per muscle group) | M6 | 🟡 |
