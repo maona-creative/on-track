@@ -40,6 +40,25 @@ CREATE TABLE IF NOT EXISTS sets (
   logged_at TEXT NOT NULL
 );
 
+-- ── Body measurements ────────────────────────────────────────────────────────
+-- One row per day. Weight is daily; tape measurements (cm) are optional (NULL).
+
+CREATE TABLE IF NOT EXISTS measurements (
+  id SERIAL PRIMARY KEY,
+  date TEXT NOT NULL UNIQUE,
+  weight REAL,
+  neck REAL,
+  chest REAL,
+  under_chest REAL,
+  arms REAL,
+  thighs REAL
+);
+
+-- hips, belly and calf were added later: the table already exists, so IF NOT EXISTS above would skip it.
+ALTER TABLE measurements ADD COLUMN IF NOT EXISTS hips REAL;
+ALTER TABLE measurements ADD COLUMN IF NOT EXISTS belly REAL;
+ALTER TABLE measurements ADD COLUMN IF NOT EXISTS calf REAL;
+
 -- ── Auth ─────────────────────────────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS users (

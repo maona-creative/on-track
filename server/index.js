@@ -155,6 +155,37 @@ app.put('/api/sessions/:id', async (req, res) => {
   res.json({ ok: true })
 })
 
+// ── Measurements ──────────────────────────────────────────────────────────────
+
+app.get('/api/measurements', async (req, res) => {
+  const result = await pool.query('SELECT * FROM measurements ORDER BY date DESC')
+  res.json(result.rows)
+})
+
+// One row per date: a second save on the same day updates the row.
+// COALESCE keeps the old value when the new one is empty, so saving only
+// weight on Monday does not erase Sunday's tape measurements (same date).
+app.put('/api/measurements/:date', async (req, res) => {
+  const { weight, neck, chest, under_chest, arms, thighs, hips, belly, calf } = req.body
+  const result = await pool.query(
+    `INSERT INTO measurements (date, weight, neck, chest, under_chest, arms, thighs, hips, belly, calf)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     ON CONFLICT (date) DO UPDATE SET
+       weight = COALESCE(EXCLUDED.weight, measurements.weight),
+       neck = COALESCE(EXCLUDED.neck, measurements.neck),
+       chest = COALESCE(EXCLUDED.chest, measurements.chest),
+       under_chest = COALESCE(EXCLUDED.under_chest, measurements.under_chest),
+       arms = COALESCE(EXCLUDED.arms, measurements.arms),
+       thighs = COALESCE(EXCLUDED.thighs, measurements.thighs),
+       hips = COALESCE(EXCLUDED.hips, measurements.hips),
+       belly = COALESCE(EXCLUDED.belly, measurements.belly),
+       calf = COALESCE(EXCLUDED.calf, measurements.calf)
+     RETURNING *`,
+    [req.params.date, weight ?? null, neck ?? null, chest ?? null, under_chest ?? null, arms ?? null, thighs ?? null, hips ?? null, belly ?? null, calf ?? null]
+  )
+  res.json(result.rows[0])
+})
+
 // ── Sets ──────────────────────────────────────────────────────────────────────
 
 app.get('/api/sessions/:id/sets', async (req, res) => {

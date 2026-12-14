@@ -50,3 +50,11 @@ export function createSession(session) {
 export function logSet(sessionId, set) {
   return request(`/sessions/${sessionId}/sets`, { method: 'POST', body: JSON.stringify(set) });
 }
+
+export function getMeasurements() {
+  return request('/measurements');
+}
+
+export function saveMeasurements(date, values) {
+  return request(`/measurements/${date}`, { method: 'PUT', body: JSON.stringify(values) });
+}
