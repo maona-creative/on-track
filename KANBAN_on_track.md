@@ -50,12 +50,12 @@
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
 | Backlog | Create user_profiles table (height, age, gender, experience, frequency, training_type) | M3 | 🔴 |
-| Backlog | Create body_metrics table (user_id, type, value, measured_at) for history tracking | M3 | 🔴 |
+| Done | Create body_metrics table for history tracking (built as `measurements`: one row per date, one column per body part; no user_id until auth is back) | M3 | 🔴 |
 | Backlog | Multi-step onboarding UI — step 1: body data (height, weight, age, gender) | M3 | 🔴 |
 | Backlog | Multi-step onboarding UI — step 2: fitness profile (experience, frequency, duration, type) | M3 | 🔴 |
 | Backlog | Multi-step onboarding UI — step 3: initial body measurements | M3 | 🟡 |
 | Backlog | POST /api/profile and GET /api/profile endpoints | M3 | 🔴 |
-| Backlog | POST /api/metrics — log weight and measurements over time | M3 | 🔴 |
+| Done | POST /api/metrics — log weight and measurements over time (built as `PUT /api/measurements/:date`, upsert) | M3 | 🔴 |
 | Backlog | Profile view and edit page | M3 | 🟡 |
 
 ## Epic 4 — Exercise Library
@@ -97,12 +97,12 @@
 
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
-| Backlog | GET /api/metrics — fetch weight and measurement history with date range | M7 | 🔴 |
-| Backlog | Weight history chart UI (line chart over time) | M7 | 🔴 |
-| Backlog | Body measurements history chart UI (per measurement type) | M7 | 🟡 |
+| Done | GET /api/metrics — fetch weight and measurement history (built as `GET /api/measurements`; all rows, no date range yet, the client filters) | M7 | 🔴 |
+| Done | Weight history chart UI (line chart, last 30 days, hover/tap shows the value) | M7 | 🔴 |
+| Done | Body measurements history chart UI (per measurement type: one chart, buttons pick the body part, one point per week) | M7 | 🟡 |
 | Backlog | Exercise performance chart (weight lifted over time, reps over time) | M7 | 🔴 |
 | Backlog | Weekly training volume chart by muscle group | M7 | 🟡 |
-| Backlog | Progress page — combine all charts with date range selector | M7 | 🔴 |
+| In Progress | Progress page — combine all charts with date range selector (weight + tape charts and Add button with bottom sheet done; exercise and volume charts and date range selector missing) | M7 | 🔴 |
 
 ## Epic 8 — AI Insights
 

@@ -80,6 +80,15 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - Phone access: `ngrok http 5173 --traffic-policy-file ~/.config/ngrok/ontrack-policy.yml` (password is in that file, outside the repo).
 - Nothing committed yet.
 
+### Done on 2026-12-14: measurements
+- Table `measurements` (one row per date, `UNIQUE`; weight + neck, chest, under_chest, arms, belly, hips, thighs, calf, all optional). `PUT /api/measurements/:date` is an upsert; `COALESCE` keeps old values when a field is empty. New columns on a live table need `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
+- Progress page: shows only progress. Gold **Add** button opens the form in a bottom sheet (`@radix-ui/react-dialog`); tape fields open by default on Sunday; saving closes the sheet and reloads the rows.
+- One shared SVG `LineChart` (hover/tap shows the value): weight chart (last 30 days) and a tape chart with buttons to pick the body part (one point per week; the latest value in a Sunday-Saturday week counts, so a Thursday re-measure replaces Sunday's value). `buildWeeks` does the grouping. Weekly cards were built, then replaced by this chart at her request.
+- Tested with mock data (deleted); her real weight for 14 Dec (63.55) is saved. Not committed: the Add sheet and the body-part chart.
+- KANBAN updated: body_metrics, POST/GET metrics, weight chart, body chart = Done (built as `measurements`, no user_id yet).
+- Next ideas: date range selector, exercise progress charts, weekly volume chart.
+- Explain-back done (Save -> DB -> reload -> chart); she knows the chart stays old without `load()`.
+
 ### Start here next session
 Done on 2026-12-11: resume today's workout after a refresh; "Last time" sets on each exercise. She tested both and committed the code.
 1. Short learning session: counting sets with `GROUP BY` (weekly, Sunday-Saturday).
@@ -104,6 +113,7 @@ Done on 2026-12-11: resume today's workout after a refresh; "Last time" sets on 
 3. Build workout screen (checklist, set logger, timers)
 
 ### Concepts covered
+- Upsert (`ON CONFLICT DO UPDATE`) + `UNIQUE`; state is a copy of the DB, so refetch after saving or the UI shows old data
 - SQL "last time" query: `JOIN` for the date, `WHERE` exercise and `date < today`, `ORDER BY date DESC` (newest first; she mixed up the direction once), `LIMIT 1`
 - Loading data after a refresh: state is wiped, DB stays, so fetch on mount and put it back into state; losing `sessionId` creates a duplicate session; the second request needs the session id from the first; DB sets have `exercise_name`, not `exercise_id`
 - SQL with `pg`: `INSERT ... RETURNING id`, `$1` placeholders (SQL injection), `await` + `result.rows[0]`; one session per workout, sets linked by `session_id`; weekly count with `JOIN` + `WHERE BETWEEN` + `GROUP BY`
