@@ -114,6 +114,13 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - Needs a short Learning session first (LLM calls, structured output, validation).
 - Open question for her: should the AI suggest plans, or answer exercise questions too?
 
+### Done on 2026-12-21: screen lock + private phone access
+- Sound did not play after the phone slept: browsers freeze timers/sound when the screen locks (not a code bug; the timer itself is correct because it uses `endsAt`). Fix: Screen Wake Lock in `RestTimer` (`Today.jsx`), on only while the rest timer is shown, re-requested on `visibilitychange`. Needs HTTPS (ngrok is fine; plain `http://192.168.1.101:5173` would NOT work). **Not yet tested on her phone.**
+- Her decision: second connection, not ngrok → **Tailscale** (private, HTTPS via `tailscale serve`). Tailscale app is installed on her phone and logged in. On the laptop the package is installed, but `tailscaled` failed: `tun` module missing for the running kernel 7.3.4 (system updated to 7.3.9, needs reboot).
+- **Next after reboot:** check `lsmod | grep tun` (else `sudo modprobe tun`), `sudo systemctl start tailscaled`, `sudo tailscale up` (same account as phone). Then Claude: add `.ts.net` to `allowedHosts` in `client/vite.config.js`, run `tailscale serve` for an HTTPS address, test in Firefox on her phone + test the wake lock.
+- After reboot dev servers are stopped: `docker compose up db -d`, then `npm run dev` in `server/` and `client/`.
+- Not committed: wake lock change in `Today.jsx`.
+
 ### Start here next session
 Done on 2026-12-14: measurements feature (see above). The code is committed; only the CLAUDE/KANBAN/LEARNING_PLAN notes were not yet.
 **Next: Learning session #1 (bcrypt), then #3 (JWT), then #4 (middleware), then auth build piece 2.**
