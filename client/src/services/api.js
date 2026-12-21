@@ -51,6 +51,14 @@ export function logSet(sessionId, set) {
   return request(`/sessions/${sessionId}/sets`, { method: 'POST', body: JSON.stringify(set) });
 }
 
+export function updateSet(setId, values) {
+  return request(`/sets/${setId}`, { method: 'PUT', body: JSON.stringify(values) });
+}
+
+export function deleteSet(setId) {
+  return request(`/sets/${setId}`, { method: 'DELETE' });
+}
+
 export function getMeasurements() {
   return request('/measurements');
 }

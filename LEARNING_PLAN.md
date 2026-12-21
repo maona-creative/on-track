@@ -20,3 +20,4 @@ Order follows the Kanban: each session comes right before the work that needs it
 ## Notes
 - Order can change: if build mode shows a gap earlier, the Parking lot decides which session comes next.
 - 2026-12-11: auth is paused, so sessions 1, 3, 4 and 7 are postponed. Next: 2 (SQL with `pg`), then 5, 6, 8.
+- 2026-12-14: auth is **resumed** (her husband will use the app, friends later). Next sessions, in this order, each right before its build piece: **1 (bcrypt)**, **3 (JWT)**, **4 (middleware)**, then 5 and 6 for the Login/Register pages. In session 4 also cover why every query needs `WHERE user_id = ...` (data scoping). Session 7 (email verification) comes before friends join.

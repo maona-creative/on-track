@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS plan_exercises (
   order_index INTEGER NOT NULL
 );
 
+-- Default rest after a set of this exercise (legs ~180, arms ~90).
+ALTER TABLE plan_exercises ADD COLUMN IF NOT EXISTS rest_seconds INTEGER NOT NULL DEFAULT 120;
+
 CREATE TABLE IF NOT EXISTS sessions (
   id SERIAL PRIMARY KEY,
   date TEXT NOT NULL,

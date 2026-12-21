@@ -26,7 +26,7 @@
 
 ## Epic 2 — Auth
 
-> ⏸️ Paused 2026-12-11: auth is postponed, saving workout data comes first.
+> ▶️ Resumed 2026-12-14: her husband will use the app (friends later). Real login first; Google login, email verification and password reset can wait. New work: `user_id` on `sessions`, `plans`, `measurements` and filtering every query by user (see CLAUDE.md).
 
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|

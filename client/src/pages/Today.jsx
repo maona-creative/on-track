@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
-import { getPlans, getSessions, getSets, getLastPerformance, createSession, logSet } from '../services/api';
+import beepUrl from '../assets/sounds/beep-countdown.mp3';
+import { getPlans, getSessions, getSets, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
 
 function SetLogger({ onDone, disabled }) {
   const [weight, setWeight] = useState('');
@@ -26,6 +27,7 @@ function SetLogger({ onDone, disabled }) {
         ))}
       </div>
       <button type="button" disabled={disabled || !reps} onClick={async () => {
+        unlockBeep(); // must happen inside the tap, before any await
         const saved = await onDone(Number(weight), Number(reps));
         // Clear the inputs only if saving worked, so nothing typed is lost.
         if (saved) {
@@ -38,6 +40,150 @@ function SetLogger({ onDone, disabled }) {
         Done set
       </button>
     </div>
+  );
+}
+
+// The sound lasts 3.5 s and is made for the last 3 seconds of the rest.
+const beep = new Audio(beepUrl);
+const BEEP_MS = 3500;
+
+// Browsers (mostly phones) only allow sound that starts from a tap. We call this inside
+// the "Done set" tap: play it silently once, so the browser lets us play it later.
+function unlockBeep() {
+  beep.muted = true;
+  beep.play()
+    .then(() => {
+      beep.pause();
+      beep.currentTime = 0;
+      beep.muted = false;
+    })
+    .catch(() => { beep.muted = false; });
+}
+
+// Counts down to endsAt (a timestamp, so it stays right if the phone sleeps).
+function RestTimer({ endsAt, onAdjust, onClose }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Start the sound so that it ends together with the rest. Runs again when +/-15 s changes endsAt.
+  useEffect(() => {
+    const delay = endsAt - Date.now() - BEEP_MS;
+    if (delay < 0) return;
+    const timer = setTimeout(() => {
+      beep.currentTime = 0;
+      beep.play().catch(() => {});
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      beep.pause();
+    };
+  }, [endsAt]);
+
+  const left = Math.max(0, Math.ceil((endsAt - now) / 1000));
+
+  // Keep the screen on while the rest timer is on screen, so the phone does not sleep and the sound can play.
+  // The browser drops the lock when the page is hidden, so we ask for it again when the page comes back.
+  useEffect(() => {
+    if (!('wakeLock' in navigator)) return;
+    let lock = null;
+    let closed = false;
+    const request = async () => {
+      try {
+        const l = await navigator.wakeLock.request('screen');
+        if (closed) l.release();
+        else lock = l;
+      } catch { /* denied (e.g. low battery): the timer still works */ }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') request();
+    };
+    request();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      closed = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      lock?.release();
+    };
+  }, []);
+
+  // Rest is over: show "Go!" for a moment, then hide.
+  useEffect(() => {
+    if (left > 0) return;
+    const timer = setTimeout(onClose, 2000);
+    return () => clearTimeout(timer);
+  }, [left, onClose]);
+
+  const minutes = Math.floor(left / 60);
+  const seconds = String(left % 60).padStart(2, '0');
+  const small = 'h-11 rounded-xl border-2 border-border px-3 font-display text-lg font-bold tabular-nums active:scale-95';
+
+  return (
+    <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border-2 border-accent-gold bg-surface px-3 py-2">
+      {left > 0 ? (
+        <>
+          <button type="button" className={small} onClick={() => onAdjust(-15)}>−15</button>
+          <span className="font-display text-4xl font-black tabular-nums text-accent-gold" role="timer">
+            {minutes}:{seconds}
+          </span>
+          <button type="button" className={small} onClick={() => onAdjust(15)}>+15</button>
+          <button type="button" className={`${small} text-text-muted`} onClick={onClose}>Skip</button>
+        </>
+      ) : (
+        <span className="w-full text-center font-display text-4xl font-black uppercase text-success">Go!</span>
+      )}
+    </div>
+  );
+}
+
+// One logged set. Tap it to fix the numbers or delete it.
+function SetRow({ set, number, editing, disabled, onOpen, onClose, onSave, onDelete }) {
+  const [weight, setWeight] = useState(String(set.weight ?? ''));
+  const [reps, setReps] = useState(String(set.reps ?? ''));
+
+  if (!editing) {
+    return (
+      <li>
+        <button type="button" onClick={onOpen}
+          className="flex w-full items-baseline justify-between border-b border-border pb-1 text-left">
+          <span className="text-text-muted">Set {number}</span>
+          <span className="font-display text-2xl font-bold tabular-nums">
+            {set.weight} kg × {set.reps}
+          </span>
+        </button>
+      </li>
+    );
+  }
+
+  const inputStyle = 'w-full rounded-xl border-2 border-border bg-surface px-3 py-2 text-center font-display text-2xl font-bold tabular-nums outline-none focus:border-accent-gold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none';
+
+  return (
+    <li className="rounded-2xl border-2 border-accent-gold bg-surface-2 p-3">
+      <p className="mb-2 text-text-muted">Edit set {number}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <input type="number" inputMode="decimal" aria-label="kg" value={weight}
+          onChange={(e) => setWeight(e.target.value)} className={inputStyle} />
+        <input type="number" inputMode="numeric" aria-label="reps" value={reps}
+          onChange={(e) => setReps(e.target.value)} className={inputStyle} />
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button type="button" disabled={disabled || !reps} onClick={() => onSave(Number(weight), Number(reps))}
+          className="h-11 flex-1 rounded-xl bg-accent-gold font-display text-lg font-black uppercase text-background disabled:bg-surface disabled:text-text-muted">
+          Save
+        </button>
+        <button type="button" disabled={disabled} onClick={onClose}
+          className="h-11 flex-1 rounded-xl border-2 border-border font-display text-lg font-bold uppercase">
+          Cancel
+        </button>
+        <button type="button" disabled={disabled} onClick={onDelete}
+          className="h-11 flex-1 rounded-xl border-2 border-accent-orange font-display text-lg font-bold uppercase text-accent-orange">
+          Delete
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -92,6 +238,9 @@ function Today() {
    const [completedSets, setCompletedSets] = useState([]);
    const [sessionId, setSessionId] = useState(null); // null until the first set is logged
    const [saving, setSaving] = useState(false); // blocks double taps while a set is being saved
+   const [restEndsAt, setRestEndsAt] = useState(null); // timestamp when the rest ends, null = no rest
+   const closeRest = useCallback(() => setRestEndsAt(null), []);
+   const [editingId, setEditingId] = useState(null); // id of the set open for editing
    const [error, setError] = useState('');
    const [loading, setLoading] = useState(true);
    
@@ -127,17 +276,48 @@ function Today() {
          id = session.id;
          setSessionId(id);
        }
-       await logSet(id, {
+       const saved = await logSet(id, {
          exercise_name: exercise.exercise_name,
          muscle_group: exercise.muscle_group,
          weight,
          reps,
        });
-       setCompletedSets(sets => [...sets, { exercise_name: exercise.exercise_name, weight, reps }]);
+       // Keep the id the server gave us: edit and delete need it.
+       setCompletedSets(sets => [...sets, { id: saved.id, exercise_name: exercise.exercise_name, weight, reps }]);
+       setRestEndsAt(Date.now() + exercise.rest_seconds * 1000);
        return true;
      } catch {
        setError('Could not save the set. Is the server running?');
        return false;
+     } finally {
+       setSaving(false);
+     }
+   }
+
+   // Change the screen only after the server confirmed.
+   async function editSet(setId, weight, reps) {
+     setSaving(true);
+     setError('');
+     try {
+       await updateSet(setId, { weight, reps });
+       setCompletedSets(sets => sets.map(s => (s.id === setId ? { ...s, weight, reps } : s)));
+       setEditingId(null);
+     } catch {
+       setError('Could not change the set. Is the server running?');
+     } finally {
+       setSaving(false);
+     }
+   }
+
+   async function removeSet(setId) {
+     setSaving(true);
+     setError('');
+     try {
+       await deleteSet(setId);
+       setCompletedSets(sets => sets.filter(s => s.id !== setId));
+       setEditingId(null);
+     } catch {
+       setError('Could not delete the set. Is the server running?');
      } finally {
        setSaving(false);
      }
@@ -212,18 +392,30 @@ function Today() {
          <ol className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto">
            {exerciseSets.length === 0 && <li className="text-text-muted">No sets yet.</li>}
            {exerciseSets.map((set, i) => (
-             <li key={i} className="flex items-baseline justify-between border-b border-border pb-1">
-               <span className="text-text-muted">Set {i + 1}</span>
-               <span className="font-display text-2xl font-bold tabular-nums">
-                 {set.weight} kg × {set.reps}
-               </span>
-             </li>
+             <SetRow
+               key={set.id}
+               set={set}
+               number={i + 1}
+               editing={editingId === set.id}
+               disabled={saving}
+               onOpen={() => setEditingId(set.id)}
+               onClose={() => setEditingId(null)}
+               onSave={(weight, reps) => editSet(set.id, weight, reps)}
+               onDelete={() => removeSet(set.id)}
+             />
            ))}
          </ol>
        </div>
 
        <div className="pt-2">
          {error && <p role="alert" className="mb-3 text-accent-orange">{error}</p>}
+         {restEndsAt && (
+           <RestTimer
+             endsAt={restEndsAt}
+             onAdjust={(seconds) => setRestEndsAt(t => t + seconds * 1000)}
+             onClose={closeRest}
+           />
+         )}
          {/* key: each exercise gets its own inputs, so typed numbers don't carry over */}
          <SetLogger
            key={exercise.id}

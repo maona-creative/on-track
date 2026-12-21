@@ -65,8 +65,8 @@ app.post('/api/plans', async (req, res) => {
     const planId = plan.rows[0].id
     for (const [i, e] of exercises.entries()) {
       await client.query(
-        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES ($1, $2, $3, $4)',
-        [planId, e.exercise_name, e.muscle_group, i]
+        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index, rest_seconds) VALUES ($1, $2, $3, $4, $5)',
+        [planId, e.exercise_name, e.muscle_group, i, e.rest_seconds ?? 120]
       )
     }
     await client.query('COMMIT')
@@ -89,8 +89,8 @@ app.put('/api/plans/:id', async (req, res) => {
     await client.query('DELETE FROM plan_exercises WHERE plan_id = $1', [req.params.id])
     for (const [i, e] of exercises.entries()) {
       await client.query(
-        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES ($1, $2, $3, $4)',
-        [req.params.id, e.exercise_name, e.muscle_group, i]
+        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index, rest_seconds) VALUES ($1, $2, $3, $4, $5)',
+        [req.params.id, e.exercise_name, e.muscle_group, i, e.rest_seconds ?? 120]
       )
     }
     await client.query('COMMIT')
@@ -200,6 +200,17 @@ app.post('/api/sessions/:id/sets', async (req, res) => {
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
     RETURNING id
   `, [req.params.id, exercise_name, muscle_group, is_rehab ? 1 : 0, weight, weight_label, reps, duration_seconds, rest_seconds, notes, new Date().toISOString()])
+  res.json({ id: result.rows[0].id })
+})
+
+// Only weight and reps can be corrected; the exercise and session stay the same.
+app.put('/api/sets/:id', async (req, res) => {
+  const { weight, reps } = req.body
+  const result = await pool.query(
+    'UPDATE sets SET weight = $1, reps = $2 WHERE id = $3 RETURNING id',
+    [weight, reps, req.params.id]
+  )
+  if (result.rowCount === 0) return res.status(404).json({ error: 'Set not found' })
   res.json({ id: result.rows[0].id })
 })
 

@@ -47,6 +47,7 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 
 - React: hooks rules — hooks must be inside the component, before any early `return`
 - React: how rendering works / why state updates re-render (to discuss as a separate topic)
+- LLM: calling Ollama from Express, JSON output, validate + retry loop (see "AI week plan idea" below)
 
 ## Current Progress
 
@@ -89,12 +90,39 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - Next ideas: date range selector, exercise progress charts, weekly volume chart.
 - Explain-back done (Save -> DB -> reload -> chart); she knows the chart stays old without `load()`.
 
+### Priority change (2026-12-14, user's decision): auth is back
+- Her husband will use the app, friends later. Chosen: **real login** (email + password, JWT), not a profile switch. Skip Google login for now.
+- Build order (one piece at a time, learning session before each topic, see `LEARNING_PLAN.md` 2026-12-14 note):
+  1. Learning sessions: bcrypt (#1), JWT (#3), middleware (#4) — she will do them next, **before any auth code**.
+  2. `POST /api/auth/login` returns a token. (`register` + bcrypt + `users`/`refresh_tokens` tables already exist.)
+  3. Auth middleware sets `req.user`; protect all non-auth routes.
+  4. `user_id` on `sessions`, `plans`, `measurements` (`sets` follow their session). Existing data (her sessions, plans, her 14 Dec weight) must be assigned to **her** user: register her account first, then `UPDATE ... SET user_id`. `measurements`: change `UNIQUE(date)` to `UNIQUE(user_id, date)` and the upsert `ON CONFLICT` to match. Filter EVERY query by the user; test every route with two accounts.
+  5. Login/Register pages, `ProtectedRoute` back on main routes (App.jsx has a comment where), Log out button.
+  6. Before friends join: email verification, forgot password, limit who can register (the ngrok link is public: open sign-up = strangers can create accounts; idea: invite code).
+- Client `api.js` already sends the `Authorization` header and redirects to `/login` on 401.
+
+### Idea (2026-12-14): AI week plan with a local LLM (not started, after auth)
+- Goal: a local model (Ollama) builds her weekly plan using her rules. **Ollama runs on another computer**, so the server calls it over the network (URL in `.env`, not in the repo). GPU/RAM of that machine: not asked yet.
+- No open dataset of training programs exists (searched). Only exercise catalogs + the openweight schema.
+- Design (Claude's recommendation):
+  1. Import **free-exercise-db** (public domain, 800+ exercises, JSON) into the exercise library + `exercise_muscles` (factor 1 / 0.5).
+  2. Her rules live in the prompt AND in a code checker (weekly sets per muscle, Sunday-Saturday, different exercises each day). The model only proposes JSON; code validates; on failure send the error back and retry.
+  3. Allowed exercises come from the DB (SQL filter), so the model cannot invent them.
+  4. 1-2 full example weeks as few-shot (written by her, openweight-like JSON). Plain RAG / vector DB not needed until there are many plans or long texts.
+  5. Model idea: Llama 3.1 8B or Qwen2.5 7B, Ollama JSON mode.
+- Licenses to avoid/check: RepDB (no redistribution, no AI training use); exercemus/exercises (license per record). Check each repo's LICENSE before use.
+- Needs a short Learning session first (LLM calls, structured output, validation).
+- Open question for her: should the AI suggest plans, or answer exercise questions too?
+
 ### Start here next session
+Done on 2026-12-14: measurements feature (see above). The code is committed; only the CLAUDE/KANBAN/LEARNING_PLAN notes were not yet.
+**Next: Learning session #1 (bcrypt), then #3 (JWT), then #4 (middleware), then auth build piece 2.**
+Older plan (paused behind auth):
 Done on 2026-12-11: resume today's workout after a refresh; "Last time" sets on each exercise. She tested both and committed the code.
 1. Short learning session: counting sets with `GROUP BY` (weekly, Sunday-Saturday).
 2. Then build: pick today's exercises + sets left this week.
 3. Later: plan builder with volume check.
-- One explain-back still open: from tapping "Done set" to the row in the DB.
+- Explain-back "Done set" -> row in the DB: done 2026-12-14 (she knows the screen updates only after the server confirms, otherwise a failed save looks saved until reload).
 
 ### Earlier (2026-04-24)
 - Routing works: `/`, `/plans`, `/progress` with React Router

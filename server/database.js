@@ -25,18 +25,18 @@ if (rows[0].count === 0) {
     )
     const planId = plan.rows[0].id
     const exercises = [
-      ['Lateral raise', 'shoulders'],
-      ['Overhead triceps extension', 'triceps'],
-      ['Bent-over row', 'back'],
-      ['Push-up', 'chest'],
-      ['Single-leg RDL', 'hamstrings'],
-      ['Bulgarian split squat', 'quads'],
-      ['Dead bug', 'core'],
+      ['Lateral raise', 'shoulders', 90],
+      ['Overhead triceps extension', 'triceps', 90],
+      ['Bent-over row', 'back', 150],
+      ['Push-up', 'chest', 120],
+      ['Single-leg RDL', 'hamstrings', 150],
+      ['Bulgarian split squat', 'quads', 180],
+      ['Dead bug', 'core', 60],
     ]
-    for (const [i, [name, muscle]] of exercises.entries()) {
+    for (const [i, [name, muscle, rest]] of exercises.entries()) {
       await client.query(
-        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index) VALUES ($1, $2, $3, $4)',
-        [planId, name, muscle, i]
+        'INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index, rest_seconds) VALUES ($1, $2, $3, $4, $5)',
+        [planId, name, muscle, i, rest]
       )
     }
     await client.query('COMMIT')
