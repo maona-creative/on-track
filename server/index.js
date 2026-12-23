@@ -157,24 +157,30 @@ app.put('/api/sessions/:id', async (req, res) => {
 
 // ── Exercise library ──────────────────────────────────────────────────────────
 
-// ?muscle=chest (required) &equipment=dumbbell (optional).
-// Only exercises where this muscle is the PRIMARY one (factor = 1).
+// Filters (all optional, but give at least muscle or q):
+//   ?muscle=chest        only exercises where this muscle is the PRIMARY one (factor = 1)
+//   &equipment=dumbbell  exact equipment name from the dataset ("body only" = bodyweight)
+//   &q=press             part of the name, upper/lower case ignored
 // Each row also lists all its muscles, so the plan builder can show the helpers.
 app.get('/api/exercises', async (req, res) => {
-  const { muscle, equipment } = req.query
-  if (!muscle) return res.status(400).json({ error: 'muscle is required' })
+  const { muscle, equipment, q } = req.query
+  if (!muscle && !q) return res.status(400).json({ error: 'muscle or q is required' })
 
   const result = await pool.query(
     `SELECT e.id, e.name, e.equipment, e.level, e.mechanic,
-            json_agg(json_build_object('muscle', m2.muscle, 'factor', m2.factor)
-                     ORDER BY m2.factor DESC) AS muscles
+            json_agg(json_build_object('muscle', m.muscle, 'factor', m.factor)
+                     ORDER BY m.factor DESC) AS muscles
      FROM exercises e
-     JOIN exercise_muscles m  ON m.exercise_id = e.id AND m.muscle = $1 AND m.factor = 1
-     JOIN exercise_muscles m2 ON m2.exercise_id = e.id
-     WHERE ($2::text IS NULL OR e.equipment = $2)
+     JOIN exercise_muscles m ON m.exercise_id = e.id
+     WHERE ($1::text IS NULL OR EXISTS (
+             SELECT 1 FROM exercise_muscles p
+             WHERE p.exercise_id = e.id AND p.muscle = $1 AND p.factor = 1))
+       AND ($2::text IS NULL OR e.equipment = $2)
+       AND ($3::text IS NULL OR e.name ILIKE '%' || $3 || '%')
      GROUP BY e.id
-     ORDER BY e.name`,
-    [muscle, equipment ?? null]
+     ORDER BY e.name
+     LIMIT 100`,
+    [muscle ?? null, equipment ?? null, q ?? null]
   )
   res.json(result.rows)
 })
