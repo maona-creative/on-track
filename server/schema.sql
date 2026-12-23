@@ -96,3 +96,29 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS refresh_tokens_user_id_idx ON refresh_tokens (user_id);
+
+-- ── Exercise library ─────────────────────────────────────────────────────────
+-- Imported from free-exercise-db (public domain) by importExercises.js.
+
+CREATE TABLE IF NOT EXISTS exercises (
+  id SERIAL PRIMARY KEY,
+  -- id from the dataset; UNIQUE lets the import run many times without duplicates
+  source_id TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  equipment TEXT,
+  level TEXT,
+  mechanic TEXT,
+  category TEXT,
+  instructions TEXT,
+  -- our own text, the dataset does not have it
+  common_mistakes TEXT
+);
+
+-- Many-to-many: one exercise trains several muscles, one muscle is trained by many exercises.
+-- factor: 1 = primary, 0.5 / 0.25 = secondary (counts less in the weekly sets).
+CREATE TABLE IF NOT EXISTS exercise_muscles (
+  exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+  muscle TEXT NOT NULL,
+  factor REAL NOT NULL,
+  PRIMARY KEY (exercise_id, muscle)
+);

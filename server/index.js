@@ -155,6 +155,30 @@ app.put('/api/sessions/:id', async (req, res) => {
   res.json({ ok: true })
 })
 
+// ── Exercise library ──────────────────────────────────────────────────────────
+
+// ?muscle=chest (required) &equipment=dumbbell (optional).
+// Only exercises where this muscle is the PRIMARY one (factor = 1).
+// Each row also lists all its muscles, so the plan builder can show the helpers.
+app.get('/api/exercises', async (req, res) => {
+  const { muscle, equipment } = req.query
+  if (!muscle) return res.status(400).json({ error: 'muscle is required' })
+
+  const result = await pool.query(
+    `SELECT e.id, e.name, e.equipment, e.level, e.mechanic,
+            json_agg(json_build_object('muscle', m2.muscle, 'factor', m2.factor)
+                     ORDER BY m2.factor DESC) AS muscles
+     FROM exercises e
+     JOIN exercise_muscles m  ON m.exercise_id = e.id AND m.muscle = $1 AND m.factor = 1
+     JOIN exercise_muscles m2 ON m2.exercise_id = e.id
+     WHERE ($2::text IS NULL OR e.equipment = $2)
+     GROUP BY e.id
+     ORDER BY e.name`,
+    [muscle, equipment ?? null]
+  )
+  res.json(result.rows)
+})
+
 // ── Measurements ──────────────────────────────────────────────────────────────
 
 app.get('/api/measurements', async (req, res) => {
