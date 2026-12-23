@@ -1,11 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
 import beepUrl from '../assets/sounds/beep-countdown.mp3';
+import { nextTarget } from '../utils/progression';
 import { getPlans, getSessions, getSets, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
+
+const SIDES = [
+  { value: 'both', label: 'Both' },
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+];
+const SIDE_SHORT = { left: 'L', right: 'R' };
 
 function SetLogger({ onDone, disabled }) {
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
+  const [side, setSide] = useState('both'); // stays selected after saving: left set, then right set
 
   const fields = [
     { label: 'kg', value: weight, set: setWeight, inputMode: 'decimal' },
@@ -14,6 +23,15 @@ function SetLogger({ onDone, disabled }) {
 
   return (
     <div>
+      <div className="mb-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Side">
+        {SIDES.map(option => (
+          <button key={option.value} type="button" role="radio" aria-checked={side === option.value}
+            onClick={() => setSide(option.value)}
+            className={`h-10 rounded-xl border-2 font-display text-lg font-bold uppercase transition ${side === option.value ? 'border-accent-gold bg-accent-gold text-background' : 'border-border bg-surface text-text-muted'}`}>
+            {option.label}
+          </button>
+        ))}
+      </div>
       <div className="grid grid-cols-2 gap-3">
         {fields.map(field => (
           <label key={field.label} className="block rounded-2xl border-2 border-border bg-surface px-3 pt-1 focus-within:border-accent-gold">
@@ -28,7 +46,7 @@ function SetLogger({ onDone, disabled }) {
       </div>
       <button type="button" disabled={disabled || !reps} onClick={async () => {
         unlockBeep(); // must happen inside the tap, before any await
-        const saved = await onDone(Number(weight), Number(reps));
+        const saved = await onDone(Number(weight), Number(reps), side);
         // Clear the inputs only if saving worked, so nothing typed is lost.
         if (saved) {
           setWeight('');
@@ -151,6 +169,7 @@ function SetRow({ set, number, editing, disabled, onOpen, onClose, onSave, onDel
           className="flex w-full items-baseline justify-between border-b border-border pb-1 text-left">
           <span className="text-text-muted">Set {number}</span>
           <span className="font-display text-2xl font-bold tabular-nums">
+            {SIDE_SHORT[set.side] && <span className="mr-2 text-accent-orange">{SIDE_SHORT[set.side]}</span>}
             {set.weight} kg × {set.reps}
           </span>
         </button>
@@ -204,6 +223,38 @@ async function loadToday() {
   return { plans, plan, session, sets };
 }
 
+// Left and right sets of one exercise count as ONE set, and the weaker side is shown:
+// left 10 + right 11 -> 10. The k-th left set is paired with the k-th right set.
+// A side without a partner stays alone and keeps its L / R label.
+function mergeSides(sets) {
+  const seen = { left: 0, right: 0 };
+  const byKey = { left: [], right: [] };
+  sets.forEach(set => { if (set.side in byKey) byKey[set.side].push(set); });
+
+  const result = [];
+  for (const set of sets) {
+    if (!(set.side in byKey)) {
+      result.push(set);
+      continue;
+    }
+    const other = set.side === 'left' ? 'right' : 'left';
+    const k = seen[set.side]++;
+    const partner = byKey[other][k];
+    if (!partner) {
+      result.push(set); // no partner: shown alone with its label
+    } else if (set.side === 'left') {
+      // the pair sits where the left set was; the right set is skipped below
+      result.push({
+        ...set,
+        side: 'both',
+        weight: Math.min(set.weight ?? 0, partner.weight ?? 0),
+        reps: Math.min(Number(set.reps), Number(partner.reps)),
+      });
+    }
+  }
+  return result;
+}
+
 // What was done on this exercise the last time before today.
 function LastTime({ exerciseName }) {
   const [last, setLast] = useState(undefined); // undefined = loading, null = never done
@@ -219,13 +270,23 @@ function LastTime({ exerciseName }) {
 
   const date = new Date(`${last.date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
+  const sets = mergeSides(last.sets);
+  const next = nextTarget(sets);
+
   return (
-    <p className="mt-1 text-text-muted">
-      Last ({date}):{' '}
-      <span className="font-semibold tabular-nums text-accent-gold">
-        {last.sets.map(set => `${set.weight ?? 0} kg × ${set.reps}`).join(' · ')}
-      </span>
-    </p>
+    <div className="mt-1">
+      <p className="text-text-muted">
+        Last ({date}):{' '}
+        <span className="font-semibold tabular-nums text-accent-gold">
+          {sets.map(set => `${SIDE_SHORT[set.side] ? SIDE_SHORT[set.side] + ' ' : ''}${set.weight ?? 0} kg × ${set.reps}`).join(' · ')}
+        </span>
+      </p>
+      {next && (
+        <p className="text-text-muted">
+          Next: <span className="font-semibold text-success">{next.text}</span>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -261,7 +322,7 @@ function Today() {
        .finally(() => setLoading(false));
    }, []);
 
-   async function saveSet(exercise, weight, reps) {
+   async function saveSet(exercise, weight, reps, side) {
      setSaving(true);
      setError('');
      try {
@@ -281,9 +342,10 @@ function Today() {
          muscle_group: exercise.muscle_group,
          weight,
          reps,
+         side,
        });
        // Keep the id the server gave us: edit and delete need it.
-       setCompletedSets(sets => [...sets, { id: saved.id, exercise_name: exercise.exercise_name, weight, reps }]);
+       setCompletedSets(sets => [...sets, { id: saved.id, exercise_name: exercise.exercise_name, weight, reps, side }]);
        setRestEndsAt(Date.now() + exercise.rest_seconds * 1000);
        return true;
      } catch {
@@ -360,7 +422,12 @@ function Today() {
    const exercises = currentPlan.exercises;
    const exercise = exercises[exerciseIndex];
    const exerciseSets = completedSets.filter(set => set.exercise_name === exercise.exercise_name);
-   const arrowStyle = 'flex h-12 w-24 items-center justify-center rounded-2xl border-2 border-border bg-surface transition active:scale-95 disabled:opacity-30';
+   // [[muscle, [{ e, i }, ...]], ...] in order of first appearance in the plan
+   const muscleGroups = [...Map.groupBy(
+     exercises.map((e, i) => ({ e, i })),
+     ({ e }) => e.muscle_group,
+   )];
+   const arrowStyle ='flex h-12 w-24 items-center justify-center rounded-2xl border-2 border-border bg-surface transition active:scale-95 disabled:opacity-30';
 
    return (
      <main className="mx-auto flex h-dvh max-w-md flex-col px-5 pt-3 pb-20">
@@ -420,7 +487,7 @@ function Today() {
          <SetLogger
            key={exercise.id}
            disabled={saving}
-           onDone={(weight, reps) => saveSet(exercise, weight, reps)}
+           onDone={(weight, reps, side) => saveSet(exercise, weight, reps, side)}
          />
          <div className="mt-2 flex items-center justify-between">
            <button type="button" aria-label="Previous exercise" className={arrowStyle}
@@ -448,28 +515,34 @@ function Today() {
                  <X size={28} />
                </button>
              </div>
-             <ul className="mt-2 space-y-2">
-               {exercises.map((e, i) => {
-                 const count = completedSets.filter(set => set.exercise_name === e.exercise_name).length;
-                 return (
-                   <li key={e.id}>
-                     <button
-                       type="button"
-                       onClick={() => {
-                         setExerciseIndex(i);
-                         setShowList(false);
-                       }}
-                       className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 bg-surface px-4 py-2 text-left ${i === exerciseIndex ? 'border-accent-gold' : 'border-transparent'}`}
-                     >
-                       <span className="font-semibold">{e.exercise_name}</span>
-                       <span className={`shrink-0 text-sm ${count ? 'text-success' : 'text-text-muted'}`}>
-                         {count} {count === 1 ? 'set' : 'sets'}
-                       </span>
-                     </button>
-                   </li>
-                 );
-               })}
-             </ul>
+             {/* Grouped by muscle for the list only; `i` stays the index in the plan, so the arrows keep the plan order */}
+             {muscleGroups.map(([muscle, items]) => (
+               <section key={muscle} className="mt-4">
+                 <h3 className="text-sm font-semibold uppercase tracking-widest text-accent-orange">{muscle}</h3>
+                 <ul className="mt-1 space-y-2">
+                   {items.map(({ e, i }) => {
+                     const count = completedSets.filter(set => set.exercise_name === e.exercise_name).length;
+                     return (
+                       <li key={e.id}>
+                         <button
+                           type="button"
+                           onClick={() => {
+                             setExerciseIndex(i);
+                             setShowList(false);
+                           }}
+                           className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 bg-surface px-4 py-2 text-left ${i === exerciseIndex ? 'border-accent-gold' : 'border-transparent'}`}
+                         >
+                           <span className="font-semibold">{e.exercise_name}</span>
+                           <span className={`shrink-0 text-sm ${count ? 'text-success' : 'text-text-muted'}`}>
+                             {count} {count === 1 ? 'set' : 'sets'}
+                           </span>
+                         </button>
+                       </li>
+                     );
+                   })}
+                 </ul>
+               </section>
+             ))}
            </div>
          </div>
        )}

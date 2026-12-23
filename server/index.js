@@ -218,12 +218,13 @@ app.get('/api/sessions/:id/sets', async (req, res) => {
 })
 
 app.post('/api/sessions/:id/sets', async (req, res) => {
-  const { exercise_name, muscle_group, is_rehab, weight, weight_label, reps, duration_seconds, rest_seconds, notes } = req.body
+  const { exercise_name, muscle_group, is_rehab, weight, weight_label, reps, duration_seconds, rest_seconds, notes, side = 'both' } = req.body
+  if (!['both', 'left', 'right'].includes(side)) return res.status(400).json({ error: 'side must be both, left or right' })
   const result = await pool.query(`
-    INSERT INTO sets (session_id, exercise_name, muscle_group, is_rehab, weight, weight_label, reps, duration_seconds, rest_seconds, notes, logged_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    INSERT INTO sets (session_id, exercise_name, muscle_group, is_rehab, weight, weight_label, reps, duration_seconds, rest_seconds, notes, logged_at, side)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
     RETURNING id
-  `, [req.params.id, exercise_name, muscle_group, is_rehab ? 1 : 0, weight, weight_label, reps, duration_seconds, rest_seconds, notes, new Date().toISOString()])
+  `, [req.params.id, exercise_name, muscle_group, is_rehab ? 1 : 0, weight, weight_label, reps, duration_seconds, rest_seconds, notes, new Date().toISOString(), side])
   res.json({ id: result.rows[0].id })
 })
 

@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS sets (
   logged_at TEXT NOT NULL
 );
 
+-- Which side was trained: both arms/legs together, or one side at a time.
+ALTER TABLE sets ADD COLUMN IF NOT EXISTS side TEXT NOT NULL DEFAULT 'both'
+  CHECK (side IN ('both', 'left', 'right'));
+
 -- ── Body measurements ────────────────────────────────────────────────────────
 -- One row per day. Weight is daily; tape measurements (cm) are optional (NULL).
 
