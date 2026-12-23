@@ -82,3 +82,7 @@ export function addExerciseToPlan(planId, exercise) {
 export function getWeeklyVolume(from, to) {
   return request(`/weekly-volume?from=${from}&to=${to}`);
 }
+
+export function getExerciseInfo(name) {
+  return request(`/exercise-info/${encodeURIComponent(name)}`);
+}

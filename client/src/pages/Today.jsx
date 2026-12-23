@@ -5,6 +5,7 @@ import { nextTarget } from '../utils/progression';
 import { groupByMuscle } from '../utils/muscles';
 import { thisWeek } from '../utils/week';
 import MuscleBar from '../components/MuscleBar';
+import ExerciseInfo from '../components/ExerciseInfo';
 import { getPlans, getSessions, getSets, getWeeklyVolume, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
 
 const SIDES = [
@@ -461,11 +462,12 @@ function Today() {
          <p className="mt-3 text-sm font-semibold uppercase tracking-widest text-accent-orange">
            {exercise.muscle_group}
          </p>
-         <h2 className="font-display text-3xl font-black uppercase leading-tight">
+         <h2 className="flex items-center justify-between gap-2 font-display text-3xl font-black uppercase leading-tight">
            <button type="button" onClick={() => setShowList(true)} className="flex items-center gap-2 text-left uppercase">
              {exercise.exercise_name}
              <ChevronDown className="shrink-0 text-accent-gold" size={28} />
            </button>
+           <ExerciseInfo name={exercise.exercise_name} />
          </h2>
          <LastTime key={exercise.exercise_name} exerciseName={exercise.exercise_name} />
 

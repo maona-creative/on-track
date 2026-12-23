@@ -202,6 +202,22 @@ app.get('/api/exercises', async (req, res) => {
   res.json(result.rows)
 })
 
+// Instructions for one exercise, found by name (plans and sets store the name, not an id).
+app.get('/api/exercise-info/:name', async (req, res) => {
+  const result = await pool.query(
+    `SELECT e.name, e.equipment, e.level, e.instructions, e.common_mistakes,
+            json_agg(json_build_object('muscle', m.muscle, 'factor', m.factor)
+                     ORDER BY m.factor DESC) AS muscles
+     FROM exercises e
+     JOIN exercise_muscles m ON m.exercise_id = e.id
+     WHERE lower(e.name) = lower($1)
+     GROUP BY e.id`,
+    [req.params.name]
+  )
+  if (result.rows.length === 0) return res.status(404).json({ error: 'Exercise not found' })
+  res.json(result.rows[0])
+})
+
 // ── Measurements ──────────────────────────────────────────────────────────────
 
 app.get('/api/measurements', async (req, res) => {
