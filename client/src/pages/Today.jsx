@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
 import beepUrl from '../assets/sounds/beep-countdown.mp3';
 import { nextTarget } from '../utils/progression';
+import { groupHeadToToe } from '../utils/muscles';
 import { getPlans, getSessions, getSets, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
 
 const SIDES = [
@@ -422,11 +423,11 @@ function Today() {
    const exercises = currentPlan.exercises;
    const exercise = exercises[exerciseIndex];
    const exerciseSets = completedSets.filter(set => set.exercise_name === exercise.exercise_name);
-   // [[muscle, [{ e, i }, ...]], ...] in order of first appearance in the plan
-   const muscleGroups = [...Map.groupBy(
+   // [[group, [{ e, i }, ...]], ...] from head to toe (Shoulders, Arms, Chest, Back, ...)
+   const muscleGroups = groupHeadToToe(
      exercises.map((e, i) => ({ e, i })),
      ({ e }) => e.muscle_group,
-   )];
+   );
    const arrowStyle ='flex h-12 w-24 items-center justify-center rounded-2xl border-2 border-border bg-surface transition active:scale-95 disabled:opacity-30';
 
    return (
@@ -515,7 +516,7 @@ function Today() {
                  <X size={28} />
                </button>
              </div>
-             {/* Grouped by muscle for the list only; `i` stays the index in the plan, so the arrows keep the plan order */}
+             {/* Grouped head to toe for the list only; `i` stays the index in the plan, so the arrows keep the plan order */}
              {muscleGroups.map(([muscle, items]) => (
                <section key={muscle} className="mt-4">
                  <h3 className="text-sm font-semibold uppercase tracking-widest text-accent-orange">{muscle}</h3>

@@ -104,6 +104,23 @@ app.put('/api/plans/:id', async (req, res) => {
   }
 })
 
+// Adds ONE exercise at the end of an existing plan (PUT would rewrite the whole plan).
+app.post('/api/plans/:id/exercises', async (req, res) => {
+  const { exercise_name, muscle_group, rest_seconds } = req.body
+  if (!exercise_name || !muscle_group) {
+    return res.status(400).json({ error: 'exercise_name and muscle_group are required' })
+  }
+  // order_index = last position + 1; COALESCE(MAX(...), -1) makes the first exercise 0.
+  const result = await pool.query(
+    `INSERT INTO plan_exercises (plan_id, exercise_name, muscle_group, order_index, rest_seconds)
+     SELECT $1, $2, $3, COALESCE(MAX(order_index), -1) + 1, $4
+     FROM plan_exercises WHERE plan_id = $1
+     RETURNING *`,
+    [req.params.id, exercise_name, muscle_group, rest_seconds ?? 120]
+  )
+  res.json(result.rows[0])
+})
+
 app.delete('/api/plans/:id', async (req, res) => {
   const client = await pool.connect()
   try {

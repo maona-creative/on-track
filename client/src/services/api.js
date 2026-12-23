@@ -66,3 +66,15 @@ export function getMeasurements() {
 export function saveMeasurements(date, values) {
   return request(`/measurements/${date}`, { method: 'PUT', body: JSON.stringify(values) });
 }
+
+export function searchExercises({ muscle, equipment, q }) {
+  const params = new URLSearchParams();
+  if (muscle) params.set('muscle', muscle);
+  if (equipment) params.set('equipment', equipment);
+  if (q) params.set('q', q);
+  return request(`/exercises?${params}`);
+}
+
+export function addExerciseToPlan(planId, exercise) {
+  return request(`/plans/${planId}/exercises`, { method: 'POST', body: JSON.stringify(exercise) });
+}
