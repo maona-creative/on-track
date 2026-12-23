@@ -121,6 +121,17 @@ app.post('/api/plans/:id/exercises', async (req, res) => {
   res.json(result.rows[0])
 })
 
+// Removes ONE exercise from a plan. Logged sets stay: they keep the exercise name.
+// plan_id in WHERE: an id from another plan cannot be deleted through this plan's URL.
+app.delete('/api/plans/:planId/exercises/:id', async (req, res) => {
+  const result = await pool.query(
+    'DELETE FROM plan_exercises WHERE id = $1 AND plan_id = $2 RETURNING id',
+    [req.params.id, req.params.planId]
+  )
+  if (result.rowCount === 0) return res.status(404).json({ error: 'Exercise not in this plan' })
+  res.json({ ok: true })
+})
+
 app.delete('/api/plans/:id', async (req, res) => {
   const client = await pool.connect()
   try {

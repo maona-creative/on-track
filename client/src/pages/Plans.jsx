@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Plus, X } from 'lucide-react';
-import { getPlans } from '../services/api';
+import { Plus, Trash2, X } from 'lucide-react';
+import { getPlans, removeExerciseFromPlan } from '../services/api';
 import { groupHeadToToe } from '../utils/muscles';
 import ExercisePicker from '../components/ExercisePicker';
 
 function Plans() {
   const [plans, setPlans] = useState([]);
   const [pickerPlanId, setPickerPlanId] = useState(null); // plan whose sheet is open
+  const [confirmId, setConfirmId] = useState(null); // plan_exercises id waiting for the second tap
+  const [error, setError] = useState('');
 
   function load() {
     getPlans().then(setPlans);
@@ -17,12 +19,24 @@ function Plans() {
     load();
   }, []);
 
+  async function remove(planId, planExerciseId) {
+    try {
+      await removeExerciseFromPlan(planId, planExerciseId);
+      setConfirmId(null);
+      setError('');
+      load(); // the list is a copy of the DB: refetch, or the row stays on the screen
+    } catch {
+      setError('Could not remove the exercise');
+    }
+  }
+
   // Read from `plans` on every render, so the sheet sees the new exercise after load().
   const pickerPlan = plans.find((p) => p.id === pickerPlanId);
 
   return (
     <div className="mx-auto max-w-md space-y-8 p-4 pb-24">
       <h1 className="font-display text-3xl font-black uppercase tracking-wider">Plans</h1>
+      {error && <p className="text-sm text-accent-orange">{error}</p>}
 
       {plans.map((plan) => (
         <section key={plan.id} className="space-y-3">
@@ -41,9 +55,27 @@ function Plans() {
               <h3 className="text-sm font-semibold uppercase tracking-widest text-accent-orange">{group}</h3>
               <ul className="mt-1 divide-y divide-border rounded-xl border-2 border-border bg-surface">
                 {items.map((e) => (
-                  <li key={e.id} className="flex justify-between px-3 py-2">
+                  <li key={e.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <span>{e.exercise_name}</span>
-                    <span className="text-sm text-text-muted">{e.rest_seconds}s rest</span>
+                    {confirmId === e.id ? (
+                      <span className="flex items-center gap-2">
+                        <button type="button" onClick={() => remove(plan.id, e.id)}
+                          className="rounded-lg bg-accent-orange px-3 py-1 text-sm font-semibold text-background">
+                          Remove?
+                        </button>
+                        <button type="button" onClick={() => setConfirmId(null)} aria-label="Cancel" className="p-1 text-text-muted">
+                          <X size={18} />
+                        </button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-3">
+                        <span className="text-sm text-text-muted">{e.rest_seconds}s rest</span>
+                        <button type="button" onClick={() => setConfirmId(e.id)} aria-label={`Remove ${e.exercise_name}`}
+                          className="p-1 text-text-muted">
+                          <Trash2 size={18} />
+                        </button>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

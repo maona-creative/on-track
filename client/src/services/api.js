@@ -86,3 +86,7 @@ export function getWeeklyVolume(from, to) {
 export function getExerciseInfo(name) {
   return request(`/exercise-info/${encodeURIComponent(name)}`);
 }
+
+export function removeExerciseFromPlan(planId, planExerciseId) {
+  return request(`/plans/${planId}/exercises/${planExerciseId}`, { method: 'DELETE' });
+}
