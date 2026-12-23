@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
 import beepUrl from '../assets/sounds/beep-countdown.mp3';
 import { nextTarget } from '../utils/progression';
-import { groupHeadToToe } from '../utils/muscles';
-import { getPlans, getSessions, getSets, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
+import { groupByMuscle } from '../utils/muscles';
+import { thisWeek } from '../utils/week';
+import MuscleBar from '../components/MuscleBar';
+import { getPlans, getSessions, getSets, getWeeklyVolume, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
 
 const SIDES = [
   { value: 'both', label: 'Both' },
@@ -298,6 +300,7 @@ function Today() {
    const [exerciseIndex, setExerciseIndex] = useState(0); // which exercise is on screen
    const [showList, setShowList] = useState(false); // the "jump to exercise" list
    const [completedSets, setCompletedSets] = useState([]);
+   const [weeklySets, setWeeklySets] = useState({}); // { quadriceps: 4, ... } this week, for the list bars
    const [sessionId, setSessionId] = useState(null); // null until the first set is logged
    const [saving, setSaving] = useState(false); // blocks double taps while a set is being saved
    const [restEndsAt, setRestEndsAt] = useState(null); // timestamp when the rest ends, null = no rest
@@ -322,6 +325,15 @@ function Today() {
        .catch(() => setError('Could not load your data. Is the server running?'))
        .finally(() => setLoading(false));
    }, []);
+
+   // Read again each time the list opens, so the sets logged a minute ago are in the bars.
+   useEffect(() => {
+     if (!showList) return;
+     const { from, to } = thisWeek();
+     getWeeklyVolume(from, to)
+       .then(rows => setWeeklySets(Object.fromEntries(rows.map(r => [r.muscle, r.sets]))))
+       .catch(() => {}); // bars are extra information: the list works without them
+   }, [showList]);
 
    async function saveSet(exercise, weight, reps, side) {
      setSaving(true);
@@ -423,8 +435,8 @@ function Today() {
    const exercises = currentPlan.exercises;
    const exercise = exercises[exerciseIndex];
    const exerciseSets = completedSets.filter(set => set.exercise_name === exercise.exercise_name);
-   // [[group, [{ e, i }, ...]], ...] from head to toe (Shoulders, Arms, Chest, Back, ...)
-   const muscleGroups = groupHeadToToe(
+   // [[muscle, [{ e, i }, ...]], ...] from head to toe (shoulders, biceps, triceps, chest, ...)
+   const muscleGroups = groupByMuscle(
      exercises.map((e, i) => ({ e, i })),
      ({ e }) => e.muscle_group,
    );
@@ -516,10 +528,10 @@ function Today() {
                  <X size={28} />
                </button>
              </div>
-             {/* Grouped head to toe for the list only; `i` stays the index in the plan, so the arrows keep the plan order */}
+             {/* Grouped by muscle, head to toe, for the list only; `i` stays the index in the plan, so the arrows keep the plan order */}
              {muscleGroups.map(([muscle, items]) => (
                <section key={muscle} className="mt-4">
-                 <h3 className="text-sm font-semibold uppercase tracking-widest text-accent-orange">{muscle}</h3>
+                 <MuscleBar muscle={muscle} value={weeklySets[muscle] ?? 0} variant="heading" />
                  <ul className="mt-1 space-y-2">
                    {items.map(({ e, i }) => {
                      const count = completedSets.filter(set => set.exercise_name === e.exercise_name).length;

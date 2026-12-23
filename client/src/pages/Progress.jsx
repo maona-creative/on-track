@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Plus, X } from 'lucide-react';
 import { getMeasurements, saveMeasurements } from '../services/api';
+import WeeklyMuscles from '../components/WeeklyMuscles';
 
 const TAPE_FIELDS = [
   { key: 'neck', label: 'Neck' },
@@ -301,6 +302,7 @@ function Progress() {
           </Dialog.Portal>
         </Dialog.Root>
       </div>
+      <WeeklyMuscles />
       <WeightChart rows={rows} />
       <BodyPartChart rows={rows} />
     </div>

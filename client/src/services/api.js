@@ -78,3 +78,7 @@ export function searchExercises({ muscle, equipment, q }) {
 export function addExerciseToPlan(planId, exercise) {
   return request(`/plans/${planId}/exercises`, { method: 'POST', body: JSON.stringify(exercise) });
 }
+
+export function getWeeklyVolume(from, to) {
+  return request(`/weekly-volume?from=${from}&to=${to}`);
+}

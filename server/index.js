@@ -282,6 +282,26 @@ app.get('/api/volume', async (req, res) => {
   res.json(result.rows)
 })
 
+// Weekly sets per MUSCLE (not per muscle_group text), with secondary muscles counted by factor:
+// a squat adds 1 to quadriceps, 0.5 to glutes ... A left or right set counts half,
+// because left + right together are one set. ?from=2026-12-20&to=2026-12-26 (Sunday-Saturday)
+app.get('/api/weekly-volume', async (req, res) => {
+  const { from, to } = req.query
+  if (!from || !to) return res.status(400).json({ error: 'from and to are required' })
+  const result = await pool.query(`
+    SELECT m.muscle,
+           SUM(m.factor * CASE WHEN s.side = 'both' THEN 1 ELSE 0.5 END)::float AS sets
+    FROM sets s
+    JOIN sessions se ON se.id = s.session_id
+    JOIN exercises e ON lower(e.name) = lower(s.exercise_name)
+    JOIN exercise_muscles m ON m.exercise_id = e.id
+    WHERE s.is_rehab = 0 AND se.date BETWEEN $1 AND $2
+    GROUP BY m.muscle
+    ORDER BY m.muscle
+  `, [from, to])
+  res.json(result.rows)
+})
+
 app.get('/api/progress/:exercise', async (req, res) => {
   const result = await pool.query(`
     SELECT sets.*, sessions.date
