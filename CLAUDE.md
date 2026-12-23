@@ -121,9 +121,18 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - After reboot dev servers are stopped: `docker compose up db -d`, then `npm run dev` in `server/` and `client/`.
 - Not committed: wake lock change in `Today.jsx`.
 
+### Done on 2026-12-23: exercise library + weekly muscle volume (her decision: functional part first, auth before family joins)
+- Library: `exercises` + `exercise_muscles` (factor 1 primary / 0.5 / 0.25) imported from free-exercise-db (public domain, strength/powerlifting/strongman, ~643) by `server/importExercises.js`. Her own exercises live in `server/seedMyExercises.js` (re-runnable; edit the file and run it; also holds instructions + common mistakes). She adds exercises directly there for now; they are SHARED (`user_id` empty).
+- Secondary factor rule (her idea): per muscle, not per exercise. 0.5 for glutes/hamstrings/quads/chest/shoulders/triceps/biceps/lats/middle back/traps/adductors; 0.25 for calves/abs/lower back/forearms/abductors. Stored per row, so one exercise can be fixed later.
+- Routes: `GET /api/exercises` (muscle, equipment, q), `GET /api/exercise-info/:name`, `POST` and `DELETE /api/plans/:planId/exercises`, `GET /api/weekly-volume?from&to` (SUM of factor; left/right sets count half; matched by exercise name, case-insensitive).
+- UI: Plans page (grouped head to toe, add via picker sheet, delete with 2-tap confirm), "This week" bars on Progress, muscle bars in the Today exercise list, ⓘ instructions sheet on Today. Body order lives in `client/src/utils/muscles.js` (shoulders, arms, chest, back, core, glutes, legs). Bars: grey under 4 sets, gold 4-7.5, green 8+, never red (her wish: information, not pressure; 8-10 sets/week is her target for a regular client).
+- Not built (her decision, after auth): "Create my own exercise" form, private per user (`exercises.user_id`, NULL = shared library; every library query filters `user_id IS NULL OR user_id = current`). Form idea: main + helper muscles, factors from the default rule. Open question for her: defaults only, or choose each factor. Her 9 seeded exercises need to be assigned to her in the auth migration step.
+- Dataset photos (2 per exercise) not imported. Exercise picker has no ⓘ icon yet.
+- Open from this session: explain-back "Done set -> bar on Progress" was skipped (ask once). Plan delete button + its notes not committed yet.
+
 ### Start here next session
 Done on 2026-12-14: measurements feature (see above). The code is committed; only the CLAUDE/KANBAN/LEARNING_PLAN notes were not yet.
-**Next: Learning session #1 (bcrypt), then #3 (JWT), then #4 (middleware), then auth build piece 2.**
+**Next: Learning session #1 (bcrypt), then #3 (JWT), then #4 (middleware), then auth build piece 2.** (Functional work on 2026-12-23 came first; auth is next before sharing with family.)
 Older plan (paused behind auth):
 Done on 2026-12-11: resume today's workout after a refresh; "Last time" sets on each exercise. She tested both and committed the code.
 1. Short learning session: counting sets with `GROUP BY` (weekly, Sunday-Saturday).
