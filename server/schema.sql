@@ -118,6 +118,9 @@ CREATE TABLE IF NOT EXISTS exercises (
   common_mistakes TEXT
 );
 
+-- Photo paths from the dataset, one per line ("3_4_Sit-Up/0.jpg"); the client builds the URL.
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS images TEXT;
+
 -- Many-to-many: one exercise trains several muscles, one muscle is trained by many exercises.
 -- factor: 1 = primary, 0.5 / 0.25 = secondary (counts less in the weekly sets).
 CREATE TABLE IF NOT EXISTS exercise_muscles (

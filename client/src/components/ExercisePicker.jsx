@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
+import ExerciseInfo from './ExerciseInfo';
 import { searchExercises, addExerciseToPlan } from '../services/api';
 import { MUSCLE_GROUPS, EQUIPMENT, muscleLabel } from '../utils/muscles';
 
@@ -95,9 +96,9 @@ function ExercisePicker({ plan, onAdded }) {
         {visible.map((ex) => {
           const added = inPlan.has(ex.name);
           return (
-            <li key={ex.id}>
+            <li key={ex.id} className="flex items-center gap-1 rounded-xl border-2 border-border bg-surface">
               <button type="button" disabled={added} onClick={() => add(ex)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-border bg-surface p-3 text-left disabled:opacity-50">
+                className="flex min-w-0 flex-1 items-center justify-between gap-3 p-3 text-left disabled:opacity-50">
                 <span>
                   <span className="block font-semibold">{ex.name}</span>
                   <span className="block text-xs text-text-muted">
@@ -106,6 +107,8 @@ function ExercisePicker({ plan, onAdded }) {
                 </span>
                 {added ? <Check size={20} className="shrink-0 text-accent-gold" /> : <Plus size={20} className="shrink-0 text-accent-gold" />}
               </button>
+              {/* outside the add button: a button inside a button is not valid HTML */}
+              <ExerciseInfo name={ex.name} />
             </li>
           );
         })}

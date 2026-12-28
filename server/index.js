@@ -216,7 +216,7 @@ app.get('/api/exercises', async (req, res) => {
 // Instructions for one exercise, found by name (plans and sets store the name, not an id).
 app.get('/api/exercise-info/:name', async (req, res) => {
   const result = await pool.query(
-    `SELECT e.name, e.equipment, e.level, e.instructions, e.common_mistakes,
+    `SELECT e.name, e.equipment, e.level, e.instructions, e.common_mistakes, e.images,
             json_agg(json_build_object('muscle', m.muscle, 'factor', m.factor)
                      ORDER BY m.factor DESC) AS muscles
      FROM exercises e

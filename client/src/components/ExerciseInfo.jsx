@@ -4,6 +4,9 @@ import { Info, X } from 'lucide-react';
 import { getExerciseInfo } from '../services/api';
 import { muscleLabel } from '../utils/muscles';
 
+// Photos come from the public-domain free-exercise-db (paths are stored in the DB).
+const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+
 // "i" button next to an exercise name. Opens a bottom sheet with the steps,
 // the muscles and the common mistakes. Loads only when the sheet opens.
 function ExerciseInfo({ name }) {
@@ -20,6 +23,7 @@ function ExerciseInfo({ name }) {
     return () => { ignore = true; };
   }, [open, name]);
 
+  const photos = info?.images?.split('\n').filter(Boolean) ?? [];
   const steps = info?.instructions?.split('\n').filter(Boolean) ?? [];
   // "Rounding the back. Using momentum." -> two bullets
   const mistakes = info?.common_mistakes?.split(/(?<=\.)\s+/).filter(Boolean) ?? [];
@@ -47,6 +51,14 @@ function ExerciseInfo({ name }) {
                 {info.equipment && <>{info.equipment} · </>}
                 {info.muscles.map((m) => `${muscleLabel(m.muscle)}${m.factor < 1 ? ` ×${m.factor}` : ''}`).join(', ')}
               </p>
+              {photos.length > 0 && (
+                <div className="flex gap-2">
+                  {photos.map((path) => (
+                    <img key={path} src={IMAGE_BASE + path} alt={`${name}, position`} loading="lazy"
+                      className="min-w-0 flex-1 rounded-xl border-2 border-border bg-surface object-cover" />
+                  ))}
+                </div>
+              )}
               {steps.length > 0 ? (
                 <ol className="list-decimal space-y-2 pl-5">
                   {steps.map((step, i) => <li key={i}>{step}</li>)}

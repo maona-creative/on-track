@@ -26,13 +26,14 @@ try {
   for (const e of list) {
     // Upsert: re-running updates the row instead of creating a duplicate.
     const { rows } = await client.query(
-      `INSERT INTO exercises (source_id, name, equipment, level, mechanic, category, instructions)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO exercises (source_id, name, equipment, level, mechanic, category, instructions, images)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (source_id) DO UPDATE SET
          name = EXCLUDED.name, equipment = EXCLUDED.equipment, level = EXCLUDED.level,
-         mechanic = EXCLUDED.mechanic, category = EXCLUDED.category, instructions = EXCLUDED.instructions
+         mechanic = EXCLUDED.mechanic, category = EXCLUDED.category, instructions = EXCLUDED.instructions,
+         images = EXCLUDED.images
        RETURNING id`,
-      [e.id, e.name, e.equipment, e.level, e.mechanic, e.category, e.instructions.join('\n')]
+      [e.id, e.name, e.equipment, e.level, e.mechanic, e.category, e.instructions.join('\n'), (e.images ?? []).join('\n')]
     )
     const id = rows[0].id
     // Rebuild the muscles of this exercise from scratch.
