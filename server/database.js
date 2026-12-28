@@ -27,7 +27,7 @@ if (rows[0].count === 0) {
     const exercises = [
       ['Lateral raise', 'shoulders', 90],
       ['Overhead triceps extension', 'triceps', 90],
-      ['Bent-over row', 'back', 150],
+      ['Single-arm row', 'back', 150],
       ['Push-up', 'chest', 120],
       ['Single-leg RDL', 'hamstrings', 150],
       ['Bulgarian split squat', 'quads', 180],
