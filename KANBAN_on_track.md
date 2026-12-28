@@ -62,12 +62,13 @@
 
 | Status | Task | Milestone | Priority |
 |--------|------|-----------|----------|
-| Backlog | Create exercises table (name, description, common_mistakes, optimal_sets, optimal_reps, rest_seconds, is_compound) | M4 | 🔴 |
-| Backlog | Create exercise_muscles join table (exercise_id, muscle, factor: 1 = primary, 0.5 = secondary) | M4 | 🔴 |
-| Backlog | Seed 30+ default exercises with science-based rest times and rep ranges | M4 | 🔴 |
-| Backlog | GET /api/exercises with optional muscle_group filter | M4 | 🔴 |
+| Done | Create exercises table (built with name, equipment, level, mechanic, instructions, common_mistakes, images; rest time lives on `plan_exercises`; no optimal sets/reps) | M4 | 🔴 |
+| Done | Create exercise_muscles join table (factor 1 primary, 0.5 / 0.25 secondary; Bulgarian split squat has two primaries) | M4 | 🔴 |
+| Done | Seed default exercises (643 from free-exercise-db + 9 of her own in `seedMyExercises.js`; default rest 150 s compound / 90 s isolation, no rep ranges) | M4 | 🔴 |
+| Done | GET /api/exercises with optional muscle filter (also equipment and name search) | M4 | 🔴 |
 | Backlog | POST /api/exercises — add custom exercise (user-owned) | M4 | 🟡 |
-| Backlog | Exercise library page UI with filter by muscle group | M4 | 🟡 |
+| Done | Exercise library UI with filter by muscle group (built as the picker sheet on the Plans page, not a separate page) | M4 | 🟡 |
+| Done | Exercise info sheet (ⓘ): photos, muscles, steps, common mistakes — on Today and in the picker | M4 | 🟡 |
 | Backlog | Add custom exercise form UI | M4 | 🟡 |
 
 ## Epic 5 — Plan Builder
@@ -78,9 +79,9 @@
 | Backlog | Backend volume validator — check if plan covers all major muscle groups | M5 | 🔴 |
 | Backlog | POST /api/plans/generate — AI plan generation with DeepSeek/Llama | M5 | 🟡 |
 | Backlog | POST /api/plans/:id/feedback — AI feedback on existing plan balance | M5 | 🟢 |
-| Backlog | Manual plan builder UI — select exercises from library, set reps/sets | M5 | 🔴 |
-| Backlog | Plan list page UI | M5 | 🔴 |
-| Backlog | Plan detail page with exercise list and edit capability | M5 | 🟡 |
+| Done | Manual plan builder UI — add exercises from the library, delete with 2-tap confirm (sets/reps per plan not built) | M5 | 🔴 |
+| Done | Plan list page UI (Plans page, exercises grouped head to toe) | M5 | 🔴 |
+| In Progress | Plan detail page with exercise list and edit capability (add and delete on the Plans page; no reordering) | M5 | 🟡 |
 
 ## Epic 6 — Workout Session
 
@@ -89,9 +90,10 @@
 | Done | POST /api/sessions — start session linked to plan | M6 | 🔴 |
 | Done | GET /api/exercises/:name/last-performance — previous sets for this user | M6 | 🔴 |
 | Done | Session screen UI — exercise list with set input (weight + reps) | M6 | 🔴 |
-| Backlog | Rest timer component — auto-start after set, configurable duration, pause/resume | M6 | 🔴 |
+| Done | Rest timer component — auto-starts after a set, ±15 s, sound, screen wake lock (no pause/resume) | M6 | 🔴 |
 | Done | Progressive overload indicator — show previous performance per exercise | M6 | 🔴 |
-| Backlog | Session finish screen with summary (total volume, sets per muscle group) | M6 | 🟡 |
+| In Progress | Session finish screen with summary (done: start time, Finish button, duration and set count; missing: total volume, sets per muscle group) | M6 | 🟡 |
+| Done | Workout duration: start time on Today, 2-tap Finish, forgotten workouts close after 3 hours at their last set | M6 | 🔴 |
 
 ## Epic 7 — Tracking
 
@@ -101,8 +103,8 @@
 | Done | Weight history chart UI (line chart, last 30 days, hover/tap shows the value) | M7 | 🔴 |
 | Done | Body measurements history chart UI (per measurement type: one chart, buttons pick the body part, one point per week) | M7 | 🟡 |
 | Backlog | Exercise performance chart (weight lifted over time, reps over time) | M7 | 🔴 |
-| Backlog | Weekly training volume chart by muscle group | M7 | 🟡 |
-| In Progress | Progress page — combine all charts with date range selector (weight + tape charts and Add button with bottom sheet done; exercise and volume charts and date range selector missing) | M7 | 🔴 |
+| Done | Weekly training volume by muscle group (bars on Progress for the last 7 days; Today counts Sunday–Saturday; no history over weeks yet) | M7 | 🟡 |
+| In Progress | Progress page — combine all charts with date range selector (weight + tape charts incl. waist, Add button with bottom sheet and last-7-days muscle bars done; exercise performance chart and date range selector missing) | M7 | 🔴 |
 
 ## Epic 8 — AI Insights
 
