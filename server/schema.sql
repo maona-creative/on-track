@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS measurements (
 ALTER TABLE measurements ADD COLUMN IF NOT EXISTS hips REAL;
 ALTER TABLE measurements ADD COLUMN IF NOT EXISTS belly REAL;
 ALTER TABLE measurements ADD COLUMN IF NOT EXISTS calf REAL;
+-- waist = narrowest point of the torso; belly = at the navel
+ALTER TABLE measurements ADD COLUMN IF NOT EXISTS waist REAL;
 
 -- ── Auth ─────────────────────────────────────────────────────────────────────
 

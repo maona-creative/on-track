@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getWeeklyVolume } from '../services/api';
 import { MUSCLE_GROUPS } from '../utils/muscles';
-import { thisWeek } from '../utils/week';
+import { last7Days } from '../utils/week';
 import MuscleBar from './MuscleBar';
 
 function WeeklyMuscles() {
-  const [week] = useState(thisWeek);
+  const [week] = useState(last7Days);
   const [sets, setSets] = useState({}); // { quadriceps: 4, glutes: 8, ... }
 
   useEffect(() => {
@@ -19,7 +19,7 @@ function WeeklyMuscles() {
   return (
     <section className="space-y-4 rounded-2xl border-2 border-border bg-surface p-4">
       <div>
-        <h2 className="font-display text-2xl font-black uppercase tracking-wider">This week</h2>
+        <h2 className="font-display text-2xl font-black uppercase tracking-wider">Last 7 days</h2>
         <p className="text-sm text-text-muted">
           {range} · sets per muscle, helper muscles count less. 8+ sets is a good week.
         </p>

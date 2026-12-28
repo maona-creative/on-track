@@ -9,6 +9,7 @@ const TAPE_FIELDS = [
   { key: 'chest', label: 'Chest' },
   { key: 'under_chest', label: 'Under chest' },
   { key: 'arms', label: 'Arms' },
+  { key: 'waist', label: 'Waist' },
   { key: 'belly', label: 'Belly' },
   { key: 'hips', label: 'Hips' },
   { key: 'thighs', label: 'Thighs' },
@@ -23,7 +24,7 @@ function today() {
 function MeasurementForm({ onSaved }) {
   const isSunday = new Date().getDay() === 0;
   const [showTape, setShowTape] = useState(isSunday);
-  const [values, setValues] = useState({ weight: '', neck: '', chest: '', under_chest: '', arms: '', belly: '', hips: '', thighs: '', calf: '' });
+  const [values, setValues] = useState({ weight: '', neck: '', chest: '', under_chest: '', arms: '', waist: '', belly: '', hips: '', thighs: '', calf: '' });
   const [status, setStatus] = useState('');
 
   // Show what is already saved for today, so a second save is an edit.
