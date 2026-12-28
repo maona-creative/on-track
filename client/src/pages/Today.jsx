@@ -6,7 +6,7 @@ import { groupByMuscle } from '../utils/muscles';
 import { thisWeek } from '../utils/week';
 import MuscleBar from '../components/MuscleBar';
 import ExerciseInfo from '../components/ExerciseInfo';
-import { getPlans, getSessions, getSets, getWeeklyVolume, getLastPerformance, createSession, logSet, updateSet, deleteSet } from '../services/api';
+import { getPlans, getSessions, getSets, getWeeklyVolume, getLastPerformance, createSession, finishSession, logSet, updateSet, deleteSet } from '../services/api';
 
 const SIDES = [
   { value: 'both', label: 'Both' },
@@ -216,11 +216,33 @@ function today() {
 }
 
 // Reads the plans and, if a workout was already started today, its saved sets.
+// 2520000 ms -> "42 min", 3900000 ms -> "1 h 05 min"
+function formatDuration(ms) {
+  const minutes = Math.max(0, Math.round(ms / 60000));
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+// "Started 18:05 · 42 min". Ticks every 30 s so the minutes stay current.
+function WorkoutClock({ startedAt }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const start = new Date(startedAt);
+  return (
+    <span className="tabular-nums">
+      Started {start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · {formatDuration(now - start)}
+    </span>
+  );
+}
+
 async function loadToday() {
   const date = today();
   const [plans, sessions] = await Promise.all([getPlans(), getSessions(date, date)]);
-  // If there are several sessions today, continue the newest one.
-  const session = sessions.sort((a, b) => b.id - a.id)[0];
+  // Continue the newest session that is not finished (a finished workout does not reopen).
+  const session = sessions.filter(s => !s.finished_at).sort((a, b) => b.id - a.id)[0];
   const plan = session && plans.find(p => p.id === session.plan_id);
   if (!plan) return { plans };
   const sets = await getSets(session.id);
@@ -303,6 +325,9 @@ function Today() {
    const [completedSets, setCompletedSets] = useState([]);
    const [weeklySets, setWeeklySets] = useState({}); // { quadriceps: 4, ... } this week, for the list bars
    const [sessionId, setSessionId] = useState(null); // null until the first set is logged
+   const [startedAt, setStartedAt] = useState(null); // ISO time of the first set, null until then
+   const [confirmFinish, setConfirmFinish] = useState(false); // 2-tap: first tap asks, second saves
+   const [summary, setSummary] = useState(null); // { duration, sets } after Finish
    const [saving, setSaving] = useState(false); // blocks double taps while a set is being saved
    const [restEndsAt, setRestEndsAt] = useState(null); // timestamp when the rest ends, null = no rest
    const closeRest = useCallback(() => setRestEndsAt(null), []);
@@ -317,6 +342,7 @@ function Today() {
          if (!plan) return;
          setCurrentPlan(plan);
          setSessionId(session.id);
+         setStartedAt(session.started_at);
          setCompletedSets(sets);
          // Open the exercise of the last logged set.
          const lastName = sets.at(-1)?.exercise_name;
@@ -350,6 +376,7 @@ function Today() {
          });
          id = session.id;
          setSessionId(id);
+         setStartedAt(now.toISOString());
        }
        const saved = await logSet(id, {
          exercise_name: exercise.exercise_name,
@@ -399,8 +426,49 @@ function Today() {
      }
    }
 
+   async function finishWorkout() {
+     setSaving(true);
+     setError('');
+     try {
+       const finishedAt = new Date();
+       await finishSession(sessionId, finishedAt.toISOString());
+       setSummary({ duration: formatDuration(finishedAt - new Date(startedAt)), sets: completedSets.length });
+     } catch {
+       setError('Could not finish the workout. Is the server running?');
+     } finally {
+       setSaving(false);
+       setConfirmFinish(false);
+     }
+   }
+
+   // Back from the summary to the plan list, ready for a new workout.
+   function startOver() {
+     setSummary(null);
+     setCurrentPlan(null);
+     setSessionId(null);
+     setStartedAt(null);
+     setCompletedSets([]);
+     setRestEndsAt(null);
+   }
+
    // Show nothing until we know whether there is a workout to continue.
    if (loading) return null;
+
+   if (summary) {
+     return (
+       <main className="mx-auto max-w-md px-5 pt-14 pb-28">
+         <h1 className="font-display text-6xl font-black uppercase leading-[0.9]">
+           Workout <span className="text-accent-gold">done</span>
+         </h1>
+         <p className="mt-6 font-display text-5xl font-black tabular-nums">{summary.duration}</p>
+         <p className="mt-2 text-lg text-text-muted">{summary.sets} {summary.sets === 1 ? 'set' : 'sets'} logged</p>
+         <button type="button" onClick={startOver}
+           className="mt-10 h-14 w-full rounded-2xl bg-accent-gold font-display text-xl font-bold uppercase text-background">
+           Back to plans
+         </button>
+       </main>
+     );
+   }
 
    if (!currentPlan) {
      return (
@@ -445,9 +513,20 @@ function Today() {
 
    return (
      <main className="mx-auto flex h-dvh max-w-md flex-col px-5 pt-3 pb-20">
-       <p className="text-sm font-semibold uppercase tracking-widest text-text-muted">
-         {currentPlan.name} · {currentPlan.label}
-       </p>
+       <div className="flex items-center justify-between gap-2">
+         <p className="min-w-0 text-sm font-semibold uppercase tracking-widest text-text-muted">
+           {currentPlan.name} · {currentPlan.label}
+           {startedAt && <span className="block normal-case tracking-normal"><WorkoutClock startedAt={startedAt} /></span>}
+         </p>
+         {sessionId && (
+           <button type="button" disabled={saving}
+             onClick={() => (confirmFinish ? finishWorkout() : setConfirmFinish(true))}
+             onBlur={() => setConfirmFinish(false)}
+             className={`h-10 shrink-0 rounded-xl border-2 px-4 text-sm font-semibold uppercase tracking-wider transition ${confirmFinish ? 'border-success bg-success text-background' : 'border-border bg-surface text-text-muted'}`}>
+             {confirmFinish ? 'Tap to finish' : 'Finish'}
+           </button>
+         )}
+       </div>
 
        {/* One bar per exercise: gold = on screen, green = has sets */}
        <div className="mt-2 flex gap-1.5" aria-hidden="true">

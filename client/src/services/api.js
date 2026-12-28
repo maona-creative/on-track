@@ -47,6 +47,10 @@ export function createSession(session) {
   return request('/sessions', { method: 'POST', body: JSON.stringify(session) });
 }
 
+export function finishSession(sessionId, finishedAt) {
+  return request(`/sessions/${sessionId}`, { method: 'PUT', body: JSON.stringify({ finished_at: finishedAt }) });
+}
+
 export function logSet(sessionId, set) {
   return request(`/sessions/${sessionId}/sets`, { method: 'POST', body: JSON.stringify(set) });
 }
