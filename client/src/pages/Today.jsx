@@ -372,22 +372,38 @@ function Today() {
        .catch(() => {}); // bars are extra information: the list works without them
    }, [showList]);
 
+   // Creates the session if the workout has not started yet. Used by the Start button
+   // (the warm-up counts) and by the first logged set (if Start was never pressed).
+   async function ensureSession() {
+     if (sessionId) return sessionId;
+     const now = new Date();
+     const session = await createSession({
+       date: today(),
+       plan_id: currentPlan.id,
+       started_at: now.toISOString(),
+     });
+     setSessionId(session.id);
+     setStartedAt(now.toISOString());
+     return session.id;
+   }
+
+   async function startWorkout() {
+     setSaving(true);
+     setError('');
+     try {
+       await ensureSession();
+     } catch {
+       setError('Could not start the workout. Is the server running?');
+     } finally {
+       setSaving(false);
+     }
+   }
+
    async function saveSet(exercise, weight, reps, side) {
      setSaving(true);
      setError('');
      try {
-       let id = sessionId;
-       if (!id) {
-         const now = new Date();
-         const session = await createSession({
-           date: today(),
-           plan_id: currentPlan.id,
-           started_at: now.toISOString(),
-         });
-         id = session.id;
-         setSessionId(id);
-         setStartedAt(now.toISOString());
-       }
+       const id = await ensureSession();
        const saved = await logSet(id, {
          exercise_name: exercise.exercise_name,
          muscle_group: exercise.muscle_group,
@@ -529,6 +545,12 @@ function Today() {
            {currentPlan.name} · {currentPlan.label}
            {startedAt && <span className="block normal-case tracking-normal"><WorkoutClock startedAt={startedAt} /></span>}
          </p>
+         {!sessionId && (
+           <button type="button" disabled={saving} onClick={startWorkout}
+             className="h-10 shrink-0 rounded-xl bg-accent-gold px-4 text-sm font-semibold uppercase tracking-wider text-background disabled:opacity-50">
+             Start workout
+           </button>
+         )}
          {sessionId && (
            <button type="button" disabled={saving}
              onClick={() => (confirmFinish ? finishWorkout() : setConfirmFinish(true))}

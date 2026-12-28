@@ -130,9 +130,33 @@ If a topic keeps coming back unclear, slow down on it and use more worked exampl
 - Dataset photos (2 per exercise) not imported. Exercise picker has no ⓘ icon yet.
 - Open from this session: explain-back "Done set -> bar on Progress" was skipped (ask once). Plan delete button + its notes not committed yet.
 
+### Done on 2026-12-28: exercise info, workout time, cleanup (all committed except the last item below)
+- **Exercise info + photos:** `exercises.images` (paths from the dataset, one per line); photos load from `raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/` (needs internet, a failed photo hides itself). ⓘ button also in the Plans picker (`ExercisePicker`), same `ExerciseInfo` sheet as on Today. 12 exercises have no photos (her custom ones + a few).
+- **Her own exercises:** "Bent-over row" renamed to **Single-arm row** (one dumbbell, one arm supported on a sofa, elbow close to the body, lats 1 / middle back 0.5 / biceps 0.5 / lower back 0.25). Renamed in `exercises`, `plan_exercises` and her 18 logged `sets`, in the seed file and in the first-run seed. **Bulgarian split squat:** glutes now factor 1 next to quads (she leans forward); it shows under both muscles in the picker and adds a full set to both bars. Lesson: the seed builds `source_id` from the name, so a rename needs a one-time SQL update first, or the seed creates a second row.
+- **Measurements:** new column `waist` (separate from `belly`: waist = narrowest point, belly = navel). Saved for her: 27 Dec waist 76; a full row for 11 Dec (weight 63.55, neck 32, chest 90, under chest 81, arms 28.5, waist 77, belly 92, hips 105 = her "glutes", thighs 57). The upsert can't clear a value (`COALESCE`).
+- **Progress = last 7 days** (her decision): `WeeklyMuscles` uses `last7Days()`; Today and the plan logic stay Sunday–Saturday (`thisWeek()`).
+- **Workout time:** start time + elapsed minutes in the Today header (`WorkoutClock`, ticks every 30 s). **Start workout** button creates the session (warm-up counts); the first logged set still starts it if Start was never pressed (`ensureSession()`). **Finish** = 2-tap confirm, writes `finished_at`, shows a summary (duration + sets), "Back to plans" resets. A finished session never reopens. A session with no set for 3 hours (`STALE_AFTER_MS`) is closed automatically at the time of its last set. `PUT /api/sessions/:id` now uses `COALESCE`, so Finish keeps `feeling`/`notes`.
+- **Docs:** README rewritten for outside readers (reviewers), not for her. KANBAN updated (library, plan builder, rest timer, duration, weekly volume = Done). GitHub issues are NOT closed: `gh` is not installed and there is no token; titles to close: exercises table, exercise_muscles table, seed exercises, GET /api/exercises, library UI, manual plan builder, plan list page, rest timer.
+- **Explain-back done:** Finish flow (Finish writes `finished_at`, session is closed, next set = new session). Still skipped from 2026-12-23: "Done set -> bar on Progress" (ask once).
+- **Not committed at the end of the session:** the Start workout button (`Today.jsx`) and these CLAUDE notes. README and KANBAN are committed.
+
+### She tests this in her next real workout (not yet tried in the browser)
+1. **Start workout** before the warm-up: clock starts at the tap; Finish needs 2 taps; the summary shows the right duration.
+2. Refresh in the middle of a workout: it resumes. After Finish and a refresh: it does not reopen.
+3. Forgotten Finish: after 3 hours without a set the next visit offers the plan list (to test faster, change `STALE_AFTER_MS` to one minute).
+4. ⓘ in the Plans picker: closing the inner sheet must not close the picker; photos load (also on the phone connection).
+5. Progress: "Last 7 days" bars, the waist button in the tape chart, the 11 Dec point.
+6. Single-arm row and Bulgarian split squat: bars change as expected (Bulgarian adds to quads AND glutes).
+
+### Known gaps (from the 2026-12-28 review)
+- A workout that starts before midnight is not resumed after midnight (resume looks only at today's date).
+- Photos depend on GitHub; copying them to our own server is a possible later job.
+- Pressing Start and logging nothing leaves an empty running session (closes itself after 3 hours, or Finish saves 0 sets).
+- Auth still paused: all routes open, no `user_id`. New exercises are shared.
+
 ### Start here next session
-Done on 2026-12-14: measurements feature (see above). The code is committed; only the CLAUDE/KANBAN/LEARNING_PLAN notes were not yet.
-**Next: Learning session #1 (bcrypt), then #3 (JWT), then #4 (middleware), then auth build piece 2.** (Functional work on 2026-12-23 came first; auth is next before sharing with family.)
+**First: ask how her real workout test went** (checklist under "She tests this in her next real workout"), fix what she found, then commit the open files (Start button, CLAUDE notes).
+**Then: Learning session #1 (bcrypt), then #3 (JWT), then #4 (middleware), then auth build piece 2.** (Functional work on 2026-12-23 and 2026-12-28 came first; auth is next before sharing with family.)
 Older plan (paused behind auth):
 Done on 2026-12-11: resume today's workout after a refresh; "Last time" sets on each exercise. She tested both and committed the code.
 1. Short learning session: counting sets with `GROUP BY` (weekly, Sunday-Saturday).
