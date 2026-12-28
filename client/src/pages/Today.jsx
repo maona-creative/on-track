@@ -216,6 +216,9 @@ function today() {
 }
 
 // Reads the plans and, if a workout was already started today, its saved sets.
+// A workout with no new set for this long is treated as finished.
+const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
+
 // 2520000 ms -> "42 min", 3900000 ms -> "1 h 05 min"
 function formatDuration(ms) {
   const minutes = Math.max(0, Math.round(ms / 60000));
@@ -246,6 +249,13 @@ async function loadToday() {
   const plan = session && plans.find(p => p.id === session.plan_id);
   if (!plan) return { plans };
   const sets = await getSets(session.id);
+  // Forgot to press Finish? After 3 hours without a set the workout is over: close it at the
+  // time of its last set, so the duration stays true, and start a fresh workout.
+  const lastActivity = sets.reduce((latest, s) => (s.logged_at > latest ? s.logged_at : latest), session.started_at ?? '');
+  if (lastActivity && Date.now() - new Date(lastActivity) > STALE_AFTER_MS) {
+    await finishSession(session.id, lastActivity).catch(() => {}); // not fatal: it is closed next time
+    return { plans };
+  }
   return { plans, plan, session, sets };
 }
 
@@ -432,7 +442,8 @@ function Today() {
      try {
        const finishedAt = new Date();
        await finishSession(sessionId, finishedAt.toISOString());
-       setSummary({ duration: formatDuration(finishedAt - new Date(startedAt)), sets: completedSets.length });
+       // Old rows may have no start time: then there is no duration to show.
+       setSummary({ duration: startedAt ? formatDuration(finishedAt - new Date(startedAt)) : null, sets: completedSets.length });
      } catch {
        setError('Could not finish the workout. Is the server running?');
      } finally {
@@ -460,7 +471,7 @@ function Today() {
          <h1 className="font-display text-6xl font-black uppercase leading-[0.9]">
            Workout <span className="text-accent-gold">done</span>
          </h1>
-         <p className="mt-6 font-display text-5xl font-black tabular-nums">{summary.duration}</p>
+         {summary.duration && <p className="mt-6 font-display text-5xl font-black tabular-nums">{summary.duration}</p>}
          <p className="mt-2 text-lg text-text-muted">{summary.sets} {summary.sets === 1 ? 'set' : 'sets'} logged</p>
          <button type="button" onClick={startOver}
            className="mt-10 h-14 w-full rounded-2xl bg-accent-gold font-display text-xl font-bold uppercase text-background">

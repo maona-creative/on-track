@@ -55,6 +55,7 @@ function ExerciseInfo({ name }) {
                 <div className="flex gap-2">
                   {photos.map((path) => (
                     <img key={path} src={IMAGE_BASE + path} alt={`${name}, position`} loading="lazy"
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="min-w-0 flex-1 rounded-xl border-2 border-border bg-surface object-cover" />
                   ))}
                 </div>

@@ -177,7 +177,7 @@ app.post('/api/sessions', async (req, res) => {
 app.put('/api/sessions/:id', async (req, res) => {
   const { finished_at, feeling, notes } = req.body
   await pool.query(
-    'UPDATE sessions SET finished_at = $1, feeling = $2, notes = $3 WHERE id = $4',
+    'UPDATE sessions SET finished_at = COALESCE($1, finished_at), feeling = COALESCE($2, feeling), notes = COALESCE($3, notes) WHERE id = $4',
     [finished_at, feeling, notes, req.params.id]
   )
   res.json({ ok: true })
